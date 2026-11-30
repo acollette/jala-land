@@ -1,0 +1,9 @@
+# The team repositories are repositories of their own; they only sit here until the jala account exists.
+teams/
+node_modules/
+.env
+.env.*
+secrets/
+*.log
+.DS_Store
+map/

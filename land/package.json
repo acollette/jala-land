@@ -1,0 +1,9 @@
+{
+  "name": "jala-land-land",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sim": "node sim.mjs",
+    "test": "node --test"
+  }
+}

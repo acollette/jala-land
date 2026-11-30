@@ -1,0 +1,10 @@
+{
+  "name": "jala-land-world",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "sim": "node server.mjs --sim",
+    "test": "node --test"
+  }
+}

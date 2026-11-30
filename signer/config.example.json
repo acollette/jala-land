@@ -1,0 +1,14 @@
+{
+  "port": 9470,
+  "stateDir": "/Users/OWNER/jala-land-signer/state",
+  "keyDir": "/Users/OWNER/jala-land-signer/keys",
+  "tokenFile": "/Users/OWNER/jala-land-signer/tokens.json",
+  "passphrase": { "from": "keychain" },
+  "owner": "0x0000000000000000000000000000000000000000",
+  "receiptTimeoutSec": 120,
+  "chains": [
+    { "id": 8453, "name": "base", "rpcUrl": "https://mainnet.base.org" },
+    { "id": 1, "name": "ethereum", "rpcUrl": "https://ethereum-rpc.publicnode.com" },
+    { "id": 42161, "name": "arbitrum", "rpcUrl": "https://arb1.arbitrum.io/rpc" }
+  ]
+}

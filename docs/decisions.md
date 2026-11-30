@@ -1,0 +1,91 @@
+# Jala Land: the owner's decisions
+
+One line each, with its date. Build on them; do not re-decide them. A new decision is added here in the same change.
+A line marked (default) was chosen by Claude because the owner had not spoken; the owner can change it at any time.
+
+## The land
+
+- 2026-11-30. Jala Land is a sea of islands. Each team island is one team of two Claude agents, a quant and an asset
+  manager. The owner is the god of the land.
+- 2026-11-30. Two teams to start. The AMM team optimises LP strategies as Jala Markets does. The lending team optimises
+  lending strategies as Jala Lending does.
+- 2026-11-30. The map is a fork of claude-ville kept for its server (it reads the Claude sessions, tokens and costs)
+  with a new, smaller Jala Land view of our own on top. claude-ville's single island is not rebuilt.
+- 2026-11-30. There is a tavern island and there are touristic islands. Agents sail between islands by boat.
+- 2026-11-30. "Let's build our own map." It is isometric pixel art: the sea and the islands drawn by us on a canvas,
+  with claude-ville's sprites (MIT) for the villagers, the boats and the tavern.
+- 2026-11-30. The islands of the first draft are right: Lagoon Isle (the AMM team), Granary Isle (the lending team),
+  the Tavern, King's Rock, the Isle of Scrolls, Lighthouse Rock, Windmill Meadow, Market Isle and Wreck Reef. The names
+  are kept. The islands lie unevenly, with real distances of sea between them, and differ in grass and beach.
+- 2026-11-30. A team island has the quant's observatory, the asset manager's counting house, the workshop where the
+  team's programs run, the treasury stone, the dock, and a small house where the two sleep.
+- 2026-11-30. The agents have no names for now; the owner will name them later.
+- 2026-11-30. The general look is exotic: a tropical archipelago, with turquoise shallows, coral and palms.
+- 2026-11-30. The two team islands differ clearly. Lagoon Isle is a white-sand atoll with palms, a lagoon of its own,
+  a watchtower, a harbour house and a mill; Granary Isle is a volcanic island with black sand, jungle, crop fields,
+  an oracle's gate, a counting house and a mine. (The quant has the watchtower or the gate, the asset manager the
+  harbour house or the counting house; the mill and the mine stand for the team's programs.)
+- 2026-11-30. The Tavern and King's Rock lie to the north. Wreck Reef is far from any land: going there is a sailing
+  trip.
+- 2026-11-30. The teams may share everything at the tavern, code included.
+- 2026-11-30. The map is watched on the Mac, and from the owner's phone as well if that is not too complex; the Mac
+  alone is good for now.
+- 2026-11-30. The god's powers in the map, besides reading recaps and answering requests: speak to a team (read at
+  its next session), pause and resume a team, see each wallet's address and order funds back to his own, and sit at
+  the tavern table himself.
+- 2026-11-30. The owner is the king of the islands, not their god: a ruler the teams petition, may disagree with and
+  bring bad news to. (Lines above that say "god" are read as "king".)
+- 2026-11-30. The king can summon agents to the tavern at any time, all of them or the teams he picks, with a topic
+  if he wants, and sit at the table or read along. The teams' programs keep running meanwhile.
+
+## mm-new is never touched
+
+- 2026-11-30. No agent and no Jala Land program ever writes to ~/Documents/mm-new, its database, its droplet, its keys
+  or its Telegram chat. "This is really important."
+- 2026-11-30. The teams start from a copy of mm-new's code in new repositories of their own and build on from there.
+  They need no Ledger and no Safe.
+- 2026-11-30. The agents, their repositories and their bots run under a separate macOS account that cannot read or
+  write the owner's files or open the owner's Keychain.
+
+## Money
+
+- 2026-11-30. Real funds from the start: about $200 per team.
+- 2026-11-30. Each team's key lives in a separate signer the agents cannot read. It signs only what passes the rules.
+- 2026-11-30. Chains: the ones the desks use (Base, Robinhood Chain, Ethereum, Hyperliquid through Arbitrum). A team
+  may add protocols and assets on those chains by itself, within the signer's rules.
+- 2026-11-30. A new contract is proposed by the team with its reasons, shown in the recap, and usable after 24 hours
+  unless the owner refuses it.
+- 2026-11-30. (default) The signer pauses a team whose wallet is worth less than 75 % of what the owner put in, and
+  the team asks the owner.
+- 2026-11-30. A team may do what it wants with its funds as long as it keeps to its mission.
+
+## The day and its rewards
+
+- 2026-11-30. A positive day is a day the team beat its benchmark, as valued by an independent judge the teams cannot
+  edit, net of gas and of the owner's deposits. Lending must beat plain Aave USDC. The AMM team must beat holding what
+  it held at the start of the day.
+- 2026-11-30. After a positive day a team may spend the night at the tavern and talk with the agents of other islands,
+  about ideas or about anything. They sail there from their island.
+- 2026-11-30. A team may instead work the whole week, nights included. After a positive week it may take the weekend
+  off: the tavern, a visit to a touristic island, or a sailing trip with agents of other teams.
+- 2026-11-30. The day closes at 18:00 Lisbon time. The verdict falls then and the tavern fills in the evening, so the
+  owner can watch it live; night work runs from the evening to the morning.
+- 2026-11-30. The tavern and the sailing trips are real conversations between the agents, a bounded number of rounds
+  on a small model. A visit to a touristic island is an animation and a one-paragraph postcard written by the visitor.
+
+## The owner's place
+
+- 2026-11-30. A daily recap per team, very short: what they did, what they discussed, what they plan. It is shown in
+  the map, with the requests waiting for the owner.
+- 2026-11-30. The owner is kept out of the loop as much as possible. A team asks only when it needs him: a platform
+  that needs his hand, a dedicated RPC, funds.
+
+## Claude
+
+- 2026-11-30. The agents run on the owner's Claude subscription (Max 20x, shared with his own work), never on the API.
+- 2026-11-30. The four agents together use about a quarter of the weekly allowance. Each team has a daily allowance,
+  and all agents stop when the owner's own room is at risk.
+- 2026-11-30. A team chooses the model and the effort of its own sessions, within its allowance.
+- 2026-11-30. Everything starts on this Mac and stays easy to move to another machine.
+- 2026-11-30. (default) The team repositories are local git repositories. Nothing is pushed to GitHub until the owner
+  asks.
