@@ -11,6 +11,8 @@ export function pct(x) {
   return `${p < 0 ? '−' : '+'}${Math.abs(p).toFixed(digits)} %`;
 }
 export const usd = (x) => (x == null || !Number.isFinite(x) ? DASH : `$${x.toFixed(2)}`);
+/** A team's coins (its purse, purse.js): "12.40 coins", or a dash when unknown. */
+export const coins = (x) => (x == null || !Number.isFinite(x) ? DASH : `${x.toFixed(2)} coin${x === 1 ? '' : 's'}`);
 
 /** What is written over an agent's head: its name when it has one, else its team and role as the facts word them. */
 export const agentLabel = (agent) => agent.name ?? `${teamFact(agent.team)?.short ?? agent.team} ${roleLabel(agent.role)}`;
@@ -37,12 +39,16 @@ export function standing(period) {
   return period.return > period.benchmark ? 'ahead' : 'behind';
 }
 
-/** The lines of a team's plaque under its island's name: the value is the judge's (`judged`, its entry in judge.json, or null). */
+/**
+ * The lines of a team's plaque under its island's name: the value is the judge's (`judged`, its entry in judge.json,
+ * or null), the coins the team's purse's.
+ */
 export function plaqueLines(team, judged) {
   return [
     { text: `value ${usd(judged?.value ?? null)}`, mark: 'plain' },
     { text: `day ${pct(team.day.return)}  ·  benchmark ${pct(team.day.benchmark)}`, mark: standing(team.day) },
     { text: `week ${pct(team.week.return)}  ·  benchmark ${pct(team.week.benchmark)}`, mark: standing(team.week) },
+    { text: `purse ${coins(team.purse?.coins ?? null)}`, mark: 'plain' },
   ];
 }
 

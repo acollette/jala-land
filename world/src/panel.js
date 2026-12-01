@@ -1,13 +1,15 @@
 // The side panel: what an island holds when the king clicks it. A team island shows its figures, the way to its desk
-// page, its agents and its recaps; King's Rock the petitions, the contracts proposed to the signer, the decrees, pause and resume, a
-// call to work, the summons; the Tavern the conversation and a box to speak; a touristic island who is visiting. Every button posts an
-// order and shows that it was recorded; what the panel shows of the land changes only when the state does. A contract's
-// answer is the one exception: it goes to the signer at once, and the book is asked again.
+// page, its purse, its agents and its recaps; King's Rock the petitions, the contracts proposed to the signer, the
+// decrees, pause and resume, a call to work, the summons; the Tavern the conversation and a box to speak; a touristic
+// island who is visiting. Every button posts an order and shows that it was recorded; what the panel shows of the
+// land changes only when the state does. A contract's answer is the one exception: it goes to the signer at once, and
+// the book is asked again.
 
 import { island, facts } from './geo.js';
 import { dayTimeLabel } from './clock.js';
 import { pct, usd, DASH, agentLabel, speakerLabel, placeText, standing, escapeHtml as e, sessionLine } from './format.js';
 import { proposalsHtml, contractKey } from './proposals.js';
+import { purseHtml } from './purse.js';
 
 export class Panel {
   /**
@@ -48,7 +50,7 @@ export class Panel {
     const i = island(this.islandId), head = `<h2>${e(i.name)}</h2><div data-live="head"></div>`;
     const orders = '<section><h3>Orders given</h3><div data-live="orders"></div></section>';
     const team = facts.teams.find((t) => t.island === i.id);
-    if (i.kind === 'team') return `${head}<section><h3>Figures</h3><div data-live="figures"></div>${team ? `<button data-act="desk" data-team="${e(team.id)}">Desk: performance and positions</button>` : ''}</section><section><h3>Agents</h3><div data-live="agents"></div></section><section><h3>Decrees received</h3><div data-live="decrees"></div></section><section><h3>Recaps</h3><div data-live="recaps"></div></section>`;
+    if (i.kind === 'team') return `${head}<section><h3>Figures</h3><div data-live="figures"></div>${team ? `<button data-act="desk" data-team="${e(team.id)}">Desk: performance and positions</button>` : ''}</section><section><h3>Purse</h3><div data-live="purse"></div></section><section><h3>Agents</h3><div data-live="agents"></div></section><section><h3>Decrees received</h3><div data-live="decrees"></div></section><section><h3>Recaps</h3><div data-live="recaps"></div></section>`;
     if (i.kind === 'king') {
       const teams = Object.entries(this.state?.teams ?? {});
       return `${head}
@@ -135,6 +137,7 @@ export class Panel {
     }).join(''));
     const decrees = s.decrees.filter((d) => d.team === id).slice(-4).reverse();
     this.live('decrees', decrees.length ? decrees.map((d) => this.decree(d)).join('') : '<p class="quiet">None.</p>');
+    this.live('purse', purseHtml(team.purse ?? null, (time) => this.when(time)));
     const recaps = [...team.recaps].reverse();
     this.live('recaps', recaps.length ? recaps.map((r) => `<article class="recap"><h4>${e(r.day)}${r.simulated ? ' <span class="tag sim">simulated</span>' : ''}</h4>
       <p><b>Did</b> ${e(r.did)}</p><p><b>Discussed</b> ${e(r.discussed)}</p><p><b>Plan</b> ${e(r.plan)}</p></article>`).join('') : '<p class="quiet">No recap yet: the first comes at the close of the day.</p>');

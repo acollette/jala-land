@@ -13,7 +13,7 @@ const AT = Date.parse('2026-12-01T09:10:00Z');
 
 test('a session becomes one line: when, whose, what kind, what was granted, and the figures it gave', () => {
   assert.deepEqual(entryOf(spec, outcome(), AT), {
-    time: '2026-12-01T09:10:00.000Z', day: '2026-12-01', team: 'amm', agent: 'amm-quant', kind: 'work', slot: 'day@2026-12-01/09:00', model: 'opus', effort: 'high', capUsd: 2.5, sessionId: 'abc',
+    time: '2026-12-01T09:10:00.000Z', day: '2026-12-01', team: 'amm', agent: 'amm-quant', kind: 'work', slot: 'day@2026-12-01/09:00', model: 'opus', effort: 'high', capUsd: 2.5, bought: false, sessionId: 'abc',
     subtype: 'success', isError: false, stop: null, exitCode: 0, numTurns: 7, durationMs: 60000, costUsd: 0.42, inputTokens: 100, outputTokens: 200, cacheReadTokens: 300, cacheCreationTokens: 400, modelUsage: { m: {} }, messages: 5, toolUses: 3,
   });
   assert.equal(endedWell(entryOf(spec, outcome(), AT)), true);
@@ -33,7 +33,7 @@ test('a session ended before its result has no figure, and none is invented; why
 
 test('the ledger remembers which turns were given and what each team\'s day counts for', () => {
   const line = (more) => ({ team: 'amm', agent: 'amm-quant', slot: 's1', day: '2026-12-01', costUsd: 0.5, capUsd: 2.5, ...more });
-  const reading = readingOf([line(), line({ agent: 'amm-manager', costUsd: null }), line({ team: 'lend', agent: 'lend-quant', costUsd: 1 }), line({ day: '2026-11-30', slot: 's0', costUsd: 9 })]);
+  const reading = readingOf([line(), line({ agent: 'amm-manager', costUsd: null }), line({ team: 'lend', agent: 'lend-quant', costUsd: 1 }), line({ day: '2026-11-30', slot: 's0', costUsd: 9 }), line({ slot: 's9', costUsd: 2, bought: true })]);
   assert.deepEqual([reading.done('s1', 'amm-quant'), reading.done('s1', 'amm-manager'), reading.done('s2', 'amm-quant'), reading.done('s1', 'lend-manager')], [true, true, false, false]);
   assert.deepEqual([reading.spent('amm', '2026-12-01'), reading.spent('lend', '2026-12-01'), reading.spent('amm', '2026-11-30'), reading.spent('amm', '2026-12-02')], [3, 1, 9, 0]);
 });

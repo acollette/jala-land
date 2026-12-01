@@ -15,10 +15,11 @@ export const BOUNDARY_MS = HOUR_MS;
 const WEEK_LOOKBACK_DAYS = 7;
 
 export type Verdict = 'positive' | 'negative';
-export interface Figures { return: number | null; benchmark: number | null; verdict: Verdict | null; problems: string[] }
+/** `startUsd`: the wallet's value at the period's start, the base the land's salary turns a return into dollars on. */
+export interface Figures { return: number | null; benchmark: number | null; verdict: Verdict | null; startUsd: number | null; problems: string[] }
 export interface History { points: readonly Point[]; flows: readonly Flow[]; kind: Kind | null }
 
-const unknown = (why: string): Figures => ({ return: null, benchmark: null, verdict: null, problems: [why] });
+const unknown = (why: string): Figures => ({ return: null, benchmark: null, verdict: null, startUsd: null, problems: [why] });
 
 /** The valued reading nearest to an instant, within BOUNDARY_MS of it. */
 export function pointAt(points: readonly Point[], ms: number): Point | null {
@@ -43,7 +44,7 @@ export function figures(h: History, start: Point, end: Point): Figures {
   }
   const bench = h.kind ? h.kind.growth(start, end) : null;
   if (bench === null) problems.push(h.kind ? `the benchmark, ${h.kind.name}, could not be computed` : 'the team\'s benchmark is of a kind the judge does not know');
-  return { return: ret, benchmark: bench, verdict: verdictOf(ret, bench), problems };
+  return { return: ret, benchmark: bench, verdict: verdictOf(ret, bench), startUsd: start.value, problems };
 }
 
 /** The day of `date`, from the close before to its close. */

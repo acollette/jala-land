@@ -16,7 +16,7 @@ export { validateState, emptyLand, PETITION_KINDS, VIEW_SHAPE } from './state.mj
 export { crossingMs, sendTo, arrive } from './travel.mjs';
 export { newPetition, grantByDelay } from './petitions.mjs';
 export { carryOut, markCarriedOut } from './orders.mjs';
-export { verdictOf } from './verdicts.mjs';
+export { verdictOf, periodsOf } from './verdicts.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 

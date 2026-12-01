@@ -488,3 +488,32 @@ test('a weekend off after a positive week: a visit is a postcard from each visit
   assert.ok(Object.values(state.agents).every((a) => a.where.kind === 'travelling' && a.where.to.island === state.teams[a.team].island));
   await launcher.stop();
 });
+
+test('a team buys with its salary: the journal keeps it, the session bought runs beyond the allowance, a restart keeps the purse', async (t) => {
+  const DAY = '2026-12-01', [quant, manager] = agentsOf(F, AMM).map((a) => a.id);
+  const buys = JSON.stringify([{ item: 'session', for: deciderOf(F, AMM).role, note: 'a second look at the pool' }]);
+  const w = await makeWorld(t, { start: [DAY, 10, 0], rules: { [AMM]: [{ name: quant, write: { 'desk/buy.json': buys }, record: true }, { record: true }] } }), { config } = w;
+  // The week before beat its benchmark by 5 % on $100: $5 of excess, 20 % of it is $1, a hundred coins.
+  await writeFile(path.join(w.landDir, 'verdicts.jsonl'), `${JSON.stringify({ team: AMM, week: '2026-11-23', return: 0.06, benchmark: 0.01, verdict: 'positive', startUsd: 100 })}\n`);
+  let launcher = await createLauncher({ config, now: w.clock.now, log: w.log });
+  await launcher.once({ team: AMM, kind: 'work', agent: quant });
+  await assert.rejects(readFile(path.join(w.repo(AMM), 'desk/buy.json'))); // taken off the desk
+  assert.deepEqual((await readLedger(pathsOf(config).purse)).map((l) => [l.team, l.agent, l.item, l.coins]), [[AMM, quant, 'session', 5]]);
+  let state = await step(w, launcher, w.at(DAY, 10, 1));
+  const bought = (await readLedger(pathsOf(config).ledger)).filter((e) => e.slot.startsWith('bought@'));
+  assert.deepEqual(bought.map((e) => [e.agent, e.kind, e.bought]), [[manager, 'work', true]]);
+  assert.equal(state.teams[AMM].purse.coins, 95);
+  assert.equal(state.teams[AMM].allowance.spentUsd, (await readLedger(pathsOf(config).ledger)).filter((e) => !e.bought).reduce((s, e) => s + e.costUsd, 0));
+  const [, second] = await prompts(w, AMM);
+  assert.equal(second.name, manager);
+  assert.match(second.prompt, /Your team bought this session with its coins: an extra work session\./);
+  assert.match(second.prompt, /Your team's purse holds 95\.00 coins \(earned 100\.00, grown \+0\.00 with the team's return, spent 5\.00\)\./);
+  assert.match(second.prompt, /it was bought with the team's coins and counts nothing against today's allowance/);
+  await launcher.stop();
+  // Started again, the launcher reads the journal: the purse is as it was, and the quant hears what was bought.
+  launcher = await createLauncher({ config, now: w.clock.now, log: w.log });
+  state = await step(w, launcher, w.at(DAY, 10, 2));
+  assert.equal(state.teams[AMM].purse.coins, 95);
+  assert.match(state.launcher.notices[quant].buy, /^Bought: an extra work session, for 5\.00 coins\. The purse now holds 95\.00 coins\.$/);
+  await launcher.stop();
+});

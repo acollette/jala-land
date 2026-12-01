@@ -7,7 +7,8 @@
 
 import { setFacts, facts, island, islandAt, tablePlace } from './geo.js';
 import { load, plant, paintGround, standing, islandImages } from './terrain.js';
-import { Scene, SHIP_SPRITES, teamBoat } from './scene.js';
+import { Scene, SHIP_SPRITES } from './scene.js';
+import { teamBoat, shopImages } from './purse.js';
 import { Renderer } from './render.js';
 import { Panel } from './panel.js';
 import { DeskPage } from './desk-page.js';
@@ -156,8 +157,9 @@ async function boot() {
   setFacts(await (await fetch('/api/facts', { cache: 'no-store' })).json());
   const first = await fetchLand();
   if (first) state = first.state;
-  const chars = [facts.king, ...facts.agents].map((a) => `chars/${a.sprite}`), hulls = [...Object.values(SHIP_SPRITES), ...facts.teams.map(teamBoat)];
-  await Promise.all([load([...islandImages(), ...hulls, ...chars]), document.fonts.ready]);
+  const chars = [facts.king, ...facts.agents].map((a) => `chars/${a.sprite}`), hulls = [...Object.values(SHIP_SPRITES), ...facts.teams.map((t) => teamBoat(t))];
+  // What the teams may buy too, so that a building or a boat bought later shows at once.
+  await Promise.all([load([...islandImages(), ...hulls, ...chars, ...shopImages()]), document.fonts.ready]);
   plant();
   renderer = new Renderer(canvas, paintGround(), standing());
   renderer.debug = params.has('spots');

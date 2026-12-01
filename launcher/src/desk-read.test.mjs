@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyLand, validateState, VIEW_SHAPE } from '../../land/index.mjs';
 import { testFacts } from './testing.mjs';
-import { parseWish, parseRecap, parsePetition, parseView, parseAsk, parseAnswer, parseWake, mergeRecaps, addTalkSummary, mergePetitions, decreeFile, decreePath, NO_WISH, ASK_MAX, WAKE_MAX } from './desk-read.mjs';
+import { parseWish, parseRecap, parsePetition, parseView, parseAsk, parseAnswer, parseWake, parseBuys, mergeRecaps, addTalkSummary, mergePetitions, decreeFile, decreePath, NO_WISH, ASK_MAX, WAKE_MAX, BUY_NOTE_MAX } from './desk-read.mjs';
 
 const facts = testFacts(), T = Date.parse('2026-12-01T18:05:00Z'), [team] = facts.teams.map((t) => t.id);
 
@@ -37,6 +37,12 @@ test('a question is { to, text } and an answer { text }, cut to their length; an
   assert.equal(parseAnswer('{ "text": " Yes, since noon. " }'), 'Yes, since noon.');
   assert.equal(parseAnswer(JSON.stringify({ text: 'y'.repeat(5000) })).length, ASK_MAX);
   for (const bad of [null, '', '{ half', '{ "text": 1 }', '{ "answer": "yes" }', '[]']) assert.equal(parseAnswer(bad), null, String(bad));
+});
+
+test('a purchase is { item, for, note } or a list of them, the note cut to its length; anything else is null as a whole', () => {
+  assert.deepEqual(parseBuys('{ "item": " session ", "note": "a second look" }'), [{ item: 'session', for: null, note: 'a second look' }]);
+  assert.deepEqual(parseBuys(JSON.stringify([{ item: 'research', for: 'quant' }, { item: 'fountain', note: 'n'.repeat(5000) }])).map((b) => [b.item, b.for, b.note.length]), [['research', 'quant', 0], ['fountain', null, BUY_NOTE_MAX]]);
+  for (const bad of [null, '', '{ half', '[]', '{ "item": 1 }', '{ "item": "  " }', '[{ "item": "session" }, { "for": "quant" }]', '{ "item": "session", "note": 3 }']) assert.equal(parseBuys(bad), null, String(bad));
 });
 
 test('a call for a wake is { reason }, cut to its length; anything else is null', () => {

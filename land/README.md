@@ -84,7 +84,15 @@ the owner's browser can post to the map.
   sits at the tavern.
 - `orders`: every kind of order and its fields (see below).
 - `islands`: for each island its id, `kind`, name, position (`cx`, `cy`), radius and shape, its look (sand, green,
-  trees), the `things` standing on it and its `spots`.
+  trees), the `things` standing on it and its `spots`. A team island also has `plots`, the places (`[dx, dy]`) where
+  the buildings a team buys stand.
+- `purse`: the salary and the shop (launcher/README.md, "The purse"). `share` is the part of the dollars by which a
+  team beat its benchmark over the week that it is paid (0.2), `coinUsd` what a coin stands for ($0.01), `boats` the
+  team boats from the least to the best, and `shop` what a team may buy: each item has an `id`, a `kind`, a `price`
+  in coins and a `name` in words. The kind says what buying it does: `session` (a session of the launcher's kind
+  `session`, at `effort` if given, `perDay` at most), `petition` (a petition of the kind `petition` to the king, paid
+  back if he refuses it), `weekend` (the week's weekend off without a positive week), `build` (the image `img`, drawn
+  at the island's plot number `plot`, with its anchor `a` and `scale`) and `boat` (the team sails `boat` from then on).
 
 An island's `kind` says what it is for: `team` (a team's home), `tavern`, `king`, `visit` (a touristic island) or
 `sail` (reached by the ship only, on a sailing trip). A spot's `use` says what it is for: `work` (with the `role` it is
@@ -119,6 +127,12 @@ One JSON document. `state.mjs` holds the check every writer runs (`validateState
   - `view` (optional) is the team's own view of its book, as below under "A team's own view", or null.
   - `allowance` (optional) is `{ day, spentUsd, capUsd }`: what the team's sessions of the land's day `day` count
     for (an unknown cost counts as its cap), and the day's allowance, in dollars. Absent or null: unknown.
+  - `purse` (optional) is the team's coins, worked out by the launcher (launcher/README.md, "The purse"): `coins`
+    (what it holds), `earned`, `grown` (by the team's weekly return), `spent`, `shortUsd` (dollars of excess still
+    to make up before the next pay), `lastPay` (`{ week, coins }` or null), `builds` (the shop's ids, in the order
+    bought), `boat` (the shop's id, or null for the facts' boat), `passes` (the Mondays of the weeks whose weekend off
+    it bought) and `recent` (its last purchases, `{ time, item, coins, note }`, a refund with negative coins). Absent
+    or null: unknown.
 - `agents[id]` has the agent's `team`, `role`, `name` (or null: the map then writes its team and role), `sprite`,
   `session` (the id of its Claude session, the running one or the last, or null) and `where`.
   - `activity` (optional) is what the agent's live session is doing: `{ tool, text, at }`, or null when no session
@@ -149,8 +163,10 @@ petition, a postcard. A dry run of the launcher marks the state as a whole.
 ## verdicts.jsonl
 
 Written by the judge only (an owner's file: the jala account cannot change it). Each line
-is `{ team, day, return, benchmark, verdict }` for a day (`day` is its date) or `{ team, week, return, benchmark,
-verdict }` for a week (`week` is its Monday). A return is a fraction, a verdict `positive`, `negative` or null. The
+is `{ team, day, return, benchmark, verdict, startUsd }` for a day (`day` is its date) or `{ team, week, return,
+benchmark, verdict, startUsd }` for a week (`week` is its Monday). A return is a fraction, a verdict `positive`,
+`negative` or null, `startUsd` the wallet's value at the period's start (the base on which the salary turns the
+week's excess return into dollars), or null. The
 last line for a team and a period holds, so the judge may write the day's figures every hour with a null verdict
 and the verdict at the close. Until a line exists everything is null: a day that could not be valued has no verdict
 and earns nothing.
@@ -239,7 +255,8 @@ fields are declared in `facts.json` under `orders`, and the map's server refuses
 - `travel.mjs`: how agents move over a state: who crosses together, how long a crossing lasts, the landing. Pure.
 - `petitions.mjs`, `orders.mjs`: a petition's life, and the king's orders that change only the record (an answer, a
   decree, a pause, a resume), carried out the same way by the launcher and the simulator. Pure.
-- `verdicts.mjs`: the judge's last word on a day or a week, from the lines of `verdicts.jsonl`. Pure.
+- `verdicts.mjs`: the judge's last word on a day or a week, and a team's days or weeks in order, from the lines of
+  `verdicts.jsonl`. Pure.
 - `store.mjs`: reads and writes the files; the state is written to a temporary file, then renamed.
 - `sim-core.mjs`: the simulated days as pure steps over a state. `sim-words.mjs`: what it invents.
 - `sim.mjs`: the simulator's command: the clock, the files, the orders.

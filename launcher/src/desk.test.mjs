@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { readDesk, writeDecree, takeAsk, takeWake } from './desk.mjs';
+import { readDesk, writeDecree, takeAsk, takeWake, takeBuy } from './desk.mjs';
 import { NO_WISH } from './desk-read.mjs';
 
 async function repository(t) {
@@ -43,6 +43,10 @@ test('a question, its answer and a call for a wake are taken off the desk: read 
   await writeFile(path.join(desk, 'wake.json'), '{ "reason": "Out of range." }');
   assert.equal(await takeWake(repo), '{ "reason": "Out of range." }');
   assert.deepEqual([await readdir(desk), await takeWake(repo)], [[], null]);
+  // And what a session buys.
+  await writeFile(path.join(desk, 'buy.json'), '{ "item": "session" }');
+  assert.equal(await takeBuy(repo), '{ "item": "session" }');
+  assert.deepEqual([await readdir(desk), await takeBuy(repo)], [[], null]);
 });
 
 test('a decree is put on the desk once, under its order\'s id, and never rewritten', async (t) => {

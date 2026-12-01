@@ -67,6 +67,8 @@ export function pathsOf(config, { dry = false } = {}) {
     configFile: path.join(data, 'config.json'),
     // A dry run counts its invented sessions apart: they are not spending.
     ledger: path.join(data, dry ? 'ledger.dry.jsonl' : 'ledger.jsonl'),
+    // What the teams bought with their coins (purse.mjs); a dry run's purchases are invented too.
+    purse: path.join(data, dry ? 'purse.dry.jsonl' : 'purse.jsonl'),
     lock: path.join(data, 'launcher.lock'),
     settings: path.join(data, 'settings.json'),
     sessionsDir: path.join(data, 'sessions'),

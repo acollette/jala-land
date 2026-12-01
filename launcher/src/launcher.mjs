@@ -1,7 +1,8 @@
 // The launcher at work: the effects around the tick. It reads the king's orders and the judge's files from the
 // land's folder, takes off each team's desk the wake its program asked for (wake.mjs), lets tick.mjs decide, starts
 // the sessions it returns (session.mjs), follows each while it runs (the agent's `activity` in the state), and when
-// one ends writes the ledger, reads the team's desk (and takes off it a question for a teammate and its answer),
+// one ends writes the ledger, reads the team's desk (and takes off it a question for a teammate and its answer, and
+// what the team buys, written to the purses' journal),
 // writes the state and restarts the team's program (supervisor.mjs). It meets the land only through land/index.mjs,
 // and a team only through its repository.
 
@@ -13,8 +14,9 @@ import { pathsOf, extraEnv } from './config.mjs';
 import { buildSettings, writeSettings } from './settings.mjs';
 import { readLedger, appendLedger, entryOf, readingOf, endedWell, countedUsd } from './ledger.mjs';
 import { usd } from './allowance.mjs';
-import { readDesk, writeDecree, roleFileOf, takeAsk, takeWake } from './desk.mjs';
-import { mergeRecaps, mergePetitions } from './desk-read.mjs';
+import { readDesk, writeDecree, roleFileOf, takeAsk, takeWake, takeBuy } from './desk.mjs';
+import { mergeRecaps, mergePetitions, parseBuys } from './desk-read.mjs';
+import { buy, refunds } from './purse.mjs';
 import { sessionArgs, sessionEnv, startSession } from './session.mjs';
 import { signerEnvOf } from './signer.mjs';
 import { createSupervisor } from './supervisor.mjs';
@@ -39,7 +41,7 @@ export async function createLauncher({ config, dry = false, now = Date.now, log 
   const land = openLand(config.landDir), facts = land.loadFacts(), paths = pathsOf(config, { dry });
   await mkdir(paths.sessionsDir, { recursive: true });
   const settingsFile = await writeSettings(paths.settings, buildSettings(config));
-  const entries = await readLedger(paths.ledger);
+  const entries = await readLedger(paths.ledger), journal = await readLedger(paths.purse);
   const { state, fresh } = landAtStart(await land.readState(), facts, now(), dry);
   // Orders given before this land existed are not for it.
   let offset = fresh ? (await land.readOrders(0)).offset : 0;
@@ -119,12 +121,23 @@ export async function createLauncher({ config, dry = false, now = Date.now, log 
     running.delete(spec.agent); busy.delete(spec.agent);
     state.agents[spec.agent].activity = null;
     sessionEnded(state, { facts, config, now: t }, spec, entry, outcome.summary.result?.text ?? null, asked);
+    const wanted = await takeBuy(repositoryOf(spec.team)).catch((error) => { log(`${spec.team}'s purchase was not read: ${error.message}`); return null; });
+    if (wanted !== null) await keep(buy(state, { facts, now: t, journal, verdicts: await land.readVerdicts() }, spec, parseBuys(wanted)));
     const how = endedWell(entry) ? 'ended' : `did not end well (${entry.stop ?? entry.subtype ?? outcome.spawnError ?? `exit ${entry.exitCode}`})`;
     log(`${spec.agent}: ${spec.kind} ${how}, ${entry.costUsd === null ? `cost unknown, counted as ${usd(countedUsd(entry))}` : usd(entry.costUsd)}`);
     if (state.backoff && Date.parse(state.backoff.until) > t) log(`every session is stopped until ${when(state.backoff.until)}: ${state.backoff.reason}`);
     await write();
     // The session may have changed the team's code: its program runs it from now on.
     if (!stopping) supervisor?.restart(spec.team);
+  }
+
+  /** New lines of the purses' journal: kept in memory for the tick, and on the disk. */
+  async function keep(lines) {
+    for (const line of lines) {
+      journal.push(line);
+      log(`${line.team}: ${line.refund ? 'refunded' : 'bought'} ${line.item}, ${line.coins} coins`);
+      await appendLedger(paths.purse, line).catch((error) => log(`the purses' journal was not written: ${error.message}`));
+    }
   }
 
   /** A wake each team's program asked for since the last tick enters the state. */
@@ -148,7 +161,8 @@ export async function createLauncher({ config, dry = false, now = Date.now, log 
         log(`order ${order.id} (${order.kind}): ${applyOrder(state, order, { facts, now: t }) ?? 'skipped: it is no order the launcher knows, or it names nothing known'}`);
       }
       await takeWakes(t);
-      const out = decide(state, { facts, config, now: t, verdicts: await land.readVerdicts(), judge: await land.readJudge(), wishes, ledger: readingOf(entries), busy, only });
+      await keep(refunds(state, journal, t));
+      const out = decide(state, { facts, config, now: t, verdicts: await land.readVerdicts(), judge: await land.readJudge(), journal, wishes, ledger: readingOf(entries), busy, only });
       for (const line of out.log) log(line);
       for (const [id, team] of Object.entries(state.teams)) { if (team.note && team.note !== notes[id]) log(`${id}: ${team.note}`); notes[id] = team.note; }
       await putDecrees();

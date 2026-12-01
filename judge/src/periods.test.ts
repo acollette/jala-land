@@ -84,4 +84,9 @@ describe('a week\'s figures', () => {
     expect(weekFigures({ points: [point(thu, 100, 0, 1), point(fri, 105, 0, 1)], flows: [], kind }, clock, '2026-12-04').return).toBeCloseTo(0.05, 12);
     expect(weekFigures({ points: [point(fri, 105, 0, 1)], flows: [], kind }, clock, '2026-12-04').verdict).toBeNull();
   });
+  it('gives the wallet\'s value at its start, the base of the salary, and none when the start was not read', () => {
+    const fri = t('2026-12-04T18:00:00Z'), thu = t('2026-11-26T18:00:00Z'), kind = KINDS['hold-start-of-day']!;
+    expect(weekFigures({ points: [point(thu, 100, 0, 1), point(fri, 105, 0, 1)], flows: [], kind }, clock, '2026-12-04').startUsd).toBe(100);
+    expect(weekFigures({ points: [point(fri, 105, 0, 1)], flows: [], kind }, clock, '2026-12-04').startUsd).toBeNull();
+  });
 });

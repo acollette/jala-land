@@ -40,6 +40,10 @@
     "wake": {
       "capUsd": 1,
       "minutes": 10
+    },
+    "research": {
+      "capUsd": 5,
+      "minutes": 60
     }
   },
   "askRounds": 2,

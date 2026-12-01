@@ -24,7 +24,7 @@ export function entryOf(spec, outcome, at) {
   const r = outcome.summary.result, stop = stopOf(outcome);
   return {
     time: new Date(at).toISOString(), day: spec.day, team: spec.team, agent: spec.agent, kind: spec.kind, slot: spec.slot,
-    model: spec.grant.model, effort: spec.grant.effort, capUsd: spec.grant.capUsd, sessionId: spec.sessionId,
+    model: spec.grant.model, effort: spec.grant.effort, capUsd: spec.grant.capUsd, bought: spec.grant.bought ?? false, sessionId: spec.sessionId,
     subtype: r?.subtype ?? null, isError: r ? r.isError : null, stop, exitCode: outcome.exitCode,
     numTurns: r?.numTurns ?? null, durationMs: r?.durationMs ?? null, costUsd: r?.costUsd ?? null,
     inputTokens: r?.inputTokens ?? null, outputTokens: r?.outputTokens ?? null, cacheReadTokens: r?.cacheReadTokens ?? null, cacheCreationTokens: r?.cacheCreationTokens ?? null,
@@ -47,7 +47,7 @@ export function readingOf(entries) {
   return {
     /** Was this turn already given to this agent? */
     done: (slot, agent) => done.has(`${slot}|${agent}`),
-    /** What a team's sessions of a land day count for, in dollars. */
-    spent: (team, day) => entries.reduce((sum, e) => (e.team === team && e.day === day ? sum + countedUsd(e) : sum), 0),
+    /** What a team's sessions of a land day count for, in dollars; a session it bought with its coins is beyond the allowance. */
+    spent: (team, day) => entries.reduce((sum, e) => (e.team === team && e.day === day && !e.bought ? sum + countedUsd(e) : sum), 0),
   };
 }

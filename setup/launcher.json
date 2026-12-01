@@ -4,6 +4,7 @@
     "close": { "model": "opus", "effort": "medium" },
     "talk": { "model": "sonnet" },
     "answer": { "model": "opus", "effort": "medium" },
-    "wake": { "model": "opus", "effort": "medium" }
+    "wake": { "model": "opus", "effort": "medium" },
+    "research": { "model": "opus", "effort": "medium" }
   }
 }

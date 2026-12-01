@@ -1,6 +1,7 @@
 // What a team leaves on its desk for the launcher and the king, read as the team's desk/README.md describes it: the
 // wishes of next.json, the day's recap, the petitions, its own view of its book, a question for a teammate and its
-// answer, its program's call for a wake. And how they enter the state. Pure: the files' text is given.
+// answer, its program's call for a wake, what it buys with its coins. And how they enter the state. Pure: the files'
+// text is given.
 
 import { newPetition, PETITION_KINDS, VIEW_SHAPE } from '../../land/index.mjs';
 
@@ -123,6 +124,23 @@ export const WAKE_FILE = 'desk/wake.json', WAKE_MAX = 500;
 export function parseWake(text) {
   const reason = json(text)?.reason;
   return typeof reason === 'string' && reason.trim() ? trim(reason, WAKE_MAX) : null;
+}
+
+/** Where a session leaves what the team buys with its coins (purse.mjs), and how long a purchase's note may be. */
+export const BUY_FILE = 'desk/buy.json', BUY_NOTE_MAX = 300;
+
+/**
+ * desk/buy.json: one purchase { item, for, note } or a list of them, `for` and `note` optional. Null when it is not
+ * that: no purchase of it is half trusted.
+ */
+export function parseBuys(text) {
+  let v;
+  try { v = JSON.parse(text); } catch { return null; }
+  const list = Array.isArray(v) ? v : [v];
+  const one = (b) => (isObject(b) && said(b.item) && (b.for === undefined || said(b.for)) && (b.note === undefined || typeof b.note === 'string')
+    ? { item: b.item.trim(), for: b.for === undefined ? null : b.for.trim(), note: trim(b.note ?? '', BUY_NOTE_MAX) } : null);
+  const buys = list.map(one);
+  return buys.length && buys.every(Boolean) ? buys : null;
 }
 
 /** A decree as the file the team reads, and where it is in the team's repository: desk/decrees/<its order's id>.md. */

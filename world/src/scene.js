@@ -8,11 +8,11 @@ import { planJourney, memberPose, boatPose, boatFor } from './route.js';
 import { landTime } from './clock.js';
 import { dirFromVelocity, shipView, facingForView } from './sprites.js';
 import { agentLabel, sessionLine, liveSessions, workOf, tellsActivity } from './format.js';
+import { teamBoat } from './purse.js';
 
 // The hull each kind of boat is drawn with (a team's own is named by the facts), how high a passenger stands above
 // the boat's foot on it, in world pixels, and how small: at full size two agents hide a sloop, sail and all.
 export const SHIP_SPRITES = { ship: 'props/harborShip.brigantine', skiff: 'props/harborShip.skiff' };
-export const teamBoat = (team) => `props/harborShip.${team.boat}`;
 const DECK_LIFT = { ship: 22, team: 8, skiff: 2 }, ABOARD_SCALE = 0.5;
 const samePlace = (a, b) => Boolean(a && b && a.island === b.island && a.spot === b.spot);
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -42,7 +42,8 @@ export class Scene {
   /** Is it known whether the agents are at work? Yes when the state says so itself, or when claude-ville answers. */
   get activityKnown() { return this.sessionsAvailable || tellsActivity(this.state); }
   homeOf(agent) { return this.state.teams[agent.team]?.island ?? null; }
-  spriteFor(boat, teamId) { return boat === 'team' ? teamBoat(teamFact(teamId)) : SHIP_SPRITES[boat]; }
+  /** A team sails the boat it bought, if it bought one. */
+  spriteFor(boat, teamId) { return boat === 'team' ? teamBoat(teamFact(teamId), this.state?.teams[teamId]?.purse) : SHIP_SPRITES[boat]; }
 
   /** Take in a new state of the land. `serverNow` is the server's clock when it answered. */
   update(state, serverNow = null) {

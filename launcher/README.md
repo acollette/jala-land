@@ -11,11 +11,11 @@ It meets the rest of the land at three places and nowhere else:
   sees it only through these files.
 - **a team's repository**: it runs the team's sessions and the team's program there, reads the team's desk
   (`desk/next.json`, `desk/view.json`, `desk/recap/`, `desk/petitions/`), takes `desk/ask.json`,
-  `desk/answer.json` and `desk/wake.json` off it once read, writes the king's decrees to `desk/decrees/` and the program's log to
+  `desk/answer.json`, `desk/wake.json` and `desk/buy.json` off it once read, writes the king's decrees to `desk/decrees/` and the program's log to
   `logs/program/`.
 - **its own private folder** (`~/.jala-land`): the subscription token, each team's signer token, its configuration,
-  its ledger, the settings it gives every session and every program, and the stream of every session. The agents
-  cannot read it.
+  its ledger, the purses' journal, the settings it gives every session and every program, and the stream of every
+  session. The agents cannot read it.
 
 Nothing in it knows a team, an agent, an island or a role by its name. A third team is one entry in the land's
 `facts.json` (with its agents and its island) and a repository at the path that entry gives.
@@ -58,11 +58,14 @@ the same for every team. A day of the land runs from one morning (`dayStartsAt`)
    the house otherwise.
 2. **The close**, after `clock.dayClosesAt`: the launcher waits for the judge's verdict in `verdicts.jsonl`, at most
    `verdictWaitMinutes`; with no verdict the day has none. Then one session of the team's decider writes
-   `desk/recap/<day>.md` and `desk/next.json`.
+   `desk/recap/<day>.md` and `desk/next.json`, and keeps `desk/lessons.md`: the day's plan held against the judge's
+   figures, a lesson added, a lesson the figures proved wrong struck, thirty lines at most. Every work turn starts
+   from it, with `desk/handoff.md` and `desk/plan.md`.
 3. **The night**, from the close to `nightEndsAt`, is what `desk/next.json` asks under `tonight`: `tavern` (honoured
    only after a positive day, or on a weekend night of a positive week), `work` (the hours of `nightTurns`, like
    work turns), anything else is rest.
-4. **The weekend after a positive week**, from `weekend.leaves` to `weekend.returns`: with `tonight` set to
+4. **The weekend after a positive week** (or one the team bought, "The purse" below), from `weekend.leaves` to
+   `weekend.returns`: with `tonight` set to
    `visit:<island>` the team sails to that island and each agent writes a postcard (one tiny session); with `sail`
    it sails to the island the ship alone reaches and talks there with the others who sail. Such a team is not woken
    for work or for the close until it is back. Any other wish is an ordinary weekend of work.
@@ -143,11 +146,38 @@ prompt has, under who and when, "The king called you to work now." and his words
 
 ## The judge's figures in every prompt
 
-Every prompt of a work turn, a close, an exchange (`answer`) and a wake starts, under who and when, with two lines from
-the land's folder: what `judge.json` says of the team's wallet (its value, what the king put in, when it was valued),
-and what `verdicts.jsonl` says of its days (today's running return and benchmark and the verdict, and the same for the
-last day before that the judge wrote of). A file, a team or a figure that is missing or cannot be read is written
-"–", never 0. A turn at a table and a postcard are not told them.
+Every prompt of a work turn, a close, an exchange (`answer`), a wake and a research session starts, under who and
+when, with three lines from the land's folder (`src/scores.mjs`): what `judge.json` says of the team's wallet (its
+value, what the king put in, when it was valued), what `verdicts.jsonl` says of its days (today's running return and
+benchmark and the verdict, and the same for the last day before that the judge wrote of), and its record: the days
+and weeks judged and how many beat the benchmark, the return against the benchmark's over the last seven judged days
+and since the first, compounded, and the deepest fall of the wallet's value from a high in `judge.json`'s series.
+Then the team's purse (below). A file, a team or a figure that is missing or cannot be read is written "–", never 0.
+A turn at a table and a postcard are not told them.
+
+## The purse
+
+Each team earns a salary in coins, which are not money: nothing moves on any chain (`src/purse.mjs`; the share, the
+coin and the shop are the land's facts, `purse` in `facts.json`).
+
+- **The pay.** At each week's close the team is paid `share` of the dollars by which it beat its benchmark that week:
+  the week's return less the benchmark's, times the wallet's value at the week's start (`startUsd`), all from the
+  judge's line of the week. It is paid only above the team's best past mark: the excess dollars are added up week
+  after week, and only what passes their highest sum so far is paid. A week the judge could not value pays nothing.
+- **The growth.** At each week's close what the purse holds grows or shrinks by the team's return for the week.
+- **The shop.** A session leaves `desk/buy.json`: `{ "item", "for", "note" }`, or a list of them (three at most a
+  session). The launcher takes it off the desk when the session ends and buys each in turn where the purse allows: a
+  `session` waits in the launcher's notebook (`launcher.bought`, by team) and starts as soon as the agent it is for
+  is at home and its team has no session running, beyond the day's allowance; a `petition` goes to the king, and its
+  coins come back if he refuses it; a `weekend` makes the week's weekend off the team's as a positive week would; a
+  `build` or a `boat` is owned at once and drawn on the map. What was bought and what was not, and why, is told to
+  the buyer at its next session.
+- **The record.** Every purchase and every refund is a line of the purses' journal (`purse.jsonl` in the private
+  folder, `purse.dry.jsonl` for a dry run). The purse is never kept: it is worked out again at every tick from the
+  judge's weeks and the journal, and written in the state as each team's `purse` (land/README.md).
+- Every prompt that works on the book tells the purse; a work turn, a close and a research session also tell how the
+  salary is paid and what the shop sells. A `research` session is a long one, bought, that builds the team's tools and
+  sends no transaction.
 
 ## The teams' programs
 
@@ -185,6 +215,8 @@ model and effort granted, its cap, and what Claude Code reported (`subtype`, `is
   not started, and the team's `note` in the state says why. A session that ended without reporting its cost counts
   as its whole cap. The state's `allowance` of each team (`{ day, spentUsd, capUsd }`) says what the land's day has
   counted so far, for the map's desk page.
+- A session the team bought with its coins (above) is started whatever is left of the day, at the effort it was bought
+  with; its line in the ledger says `bought: true`, and it counts nothing against the day's allowance.
 - The team's wish for a model and an effort (`desk/next.json`) is granted when both are on the configuration's
   lists; otherwise the default is used. A turn at a table and a postcard always run on their own small model. Every
   prompt says what was granted and what is left.
@@ -233,7 +265,7 @@ An order of another kind, or one that names nothing known, is skipped and logged
 | `dailyCapUsd` | each team's allowance for a day of the land |
 | `models`, `efforts` | what a team may ask for in `desk/next.json` |
 | `defaultModel`, `defaultEffort` | what a session gets when the wish is not on the lists |
-| `sessions.<kind>` | for `work`, `close`, `talk` (a turn at a table), `postcard`, `answer` (both sides of a question within a work turn) and `wake` (a wake called by the team's program): `capUsd`, `minutes` (the wall-clock limit after which the session is ended), and optionally the `model` and `effort` that kind always runs on |
+| `sessions.<kind>` | for `work`, `close`, `talk` (a turn at a table), `postcard`, `answer` (both sides of a question within a work turn), `wake` (a wake called by the team's program) and `research` (a long session a team bought): `capUsd`, `minutes` (the wall-clock limit after which the session is ended), and optionally the `model` and `effort` that kind always runs on |
 | `askRounds` | how many questions an agent may ask its teammates in one work turn (0: none) |
 | `wakes` | `perDay`, how many wakes a team's program may call a land day (0: none), and `gapMinutes`, the least time between the starts of two |
 | `verdictWaitMinutes` | how long the close waits for the judge |
@@ -308,7 +340,8 @@ None of the behaviours of that session or of that program is known until the doc
   to work by the king, its steps. `src/orders.mjs`: the king's orders.
 - `src/session.mjs`: one `claude -p` process. `src/stream.mjs`: its stream-json output folded into figures and
   activity, pure. `src/settings.mjs`: the settings file. `src/prompts.mjs`: what an agent is told, pure.
-  `src/scores.mjs`: the team's figures from the judge, in words, pure.
+  `src/scores.mjs`: the team's figures from the judge, and its record, in words, pure. `src/purse.mjs`: the salary,
+  the purse and the shop, pure.
 - `src/ledger.mjs`, `src/allowance.mjs`: what was spent, what is granted. `src/desk.mjs`, `src/desk-read.mjs`: a
   team's desk on the disk, and what its files mean.
 - `src/signer.mjs`: what a session is given to reach the signer.

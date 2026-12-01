@@ -1,9 +1,10 @@
 // What a team should be doing at an instant of the land's time: where its agents belong and which session, if any,
 // is due. One pipeline for every team; what differs is read from the facts (its island, its roster, who decides),
-// from its wish (desk/next.json), from the judge's verdicts and from what the ledger says was already done. Pure:
-// nothing here changes the state.
+// from its wish (desk/next.json), from the judge's verdicts, from its purse and from what the ledger says was already
+// done. Pure: nothing here changes the state.
 
 import { landDay, instantIn, turnAt, instantOf, addDays, weekdayOf, islandOf, islandsOfKind, agentsOf, deciderOf, spotFor, lifeOf } from '../../land/index.mjs';
+import { weekendEarned } from './purse.mjs';
 
 const placeOn = (island, use, role = null) => ({ island: island.id, spot: spotFor(island, use, role) });
 /** The table where the land's talks are held. */
@@ -47,8 +48,8 @@ export function teamNow({ facts, config, state, now, day, wish, done, sentHome, 
   if (team.status === 'paused') return { ...plan, mode: 'paused', place: null };
   if (state.tavern.summons?.teams.includes(teamId)) return { ...plan, mode: 'summoned', place: tableOf(facts) };
 
-  // The weekend off a positive week earned, if the team asked for one.
-  const [leaves, returns] = weekendOf(facts, team.week.start), off = team.week.verdict === 'positive' && now >= leaves && now < returns ? weekendOff(facts, wish.tonight) : null;
+  // The weekend off a positive week earned (or the team bought), if the team asked for one.
+  const [leaves, returns] = weekendOf(facts, team.week.start), off = weekendEarned(team) && now >= leaves && now < returns ? weekendOff(facts, wish.tonight) : null;
   if (off) {
     const slot = `postcard@${team.week.start}/${off.place.island}`, here = (id) => state.agents[id].where.kind === 'at' && state.agents[id].where.island === off.place.island;
     // A visit is a postcard from each visitor, once it has landed; a sailing trip is a talk (tick.mjs).
@@ -70,7 +71,7 @@ export function teamNow({ facts, config, state, now, day, wish, done, sentHome, 
 
   // The night, as the team asked: the tavern after a positive day (or on the weekend of a positive week), work, or rest.
   if (wish.tonight === 'tavern') {
-    const earned = team.day.verdict === 'positive' || (weekdayOf(day) > life.weekEndsOn && team.week.verdict === 'positive');
+    const earned = team.day.verdict === 'positive' || (weekdayOf(day) > life.weekEndsOn && weekendEarned(team));
     if (!earned) return { ...plan, waiting: 'the tavern is for the night of a positive day: the team rests' };
     return sentHome === day ? plan : { ...plan, mode: 'tavern', place: tableOf(facts) };
   }

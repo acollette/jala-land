@@ -113,9 +113,9 @@ describe('the judge\'s reading', () => {
     world.balances[`${USDC}:${W}`] = 102_000_000n;
     await run('2026-12-02T09:00:00Z'); // stopped from before the close of the 1st to after it
     const l = lines();
-    expect(l.findLast((x) => x['team'] === 'amm' && x['day'] === '2026-12-01')).toMatchObject({ verdict: 'negative', benchmark: 0, return: 0 });
+    expect(l.findLast((x) => x['team'] === 'amm' && x['day'] === '2026-12-01')).toMatchObject({ verdict: 'negative', benchmark: 0, return: 0, startUsd: expect.any(Number) });
     await run('2026-12-03T19:00:00Z');
-    expect(lines().findLast((x) => x['team'] === 'amm' && x['day'] === '2026-12-02')).toMatchObject({ return: null, verdict: null });
+    expect(lines().findLast((x) => x['team'] === 'amm' && x['day'] === '2026-12-02')).toMatchObject({ return: null, verdict: null, startUsd: null });
   });
 
   it('runs with no configuration file, watching from its first run', async () => {

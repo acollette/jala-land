@@ -37,7 +37,7 @@ export interface Deps {
 
 export interface Done { at: number; teams: Record<string, { value: number | null; funded: number | null; problems: number }>; lines: number }
 
-const line = (team: string, period: 'day' | 'week', date: string, f: Figures) => ({ team, [period]: date, return: f.return, benchmark: f.benchmark, verdict: f.verdict });
+const line = (team: string, period: 'day' | 'week', date: string, f: Figures) => ({ team, [period]: date, return: f.return, benchmark: f.benchmark, verdict: f.verdict, startUsd: f.startUsd });
 const markKey = (m: Mark): string => `${m.protocol}:${m.chain}:${m.asset}`;
 
 export async function tick(d: Deps): Promise<Done> {

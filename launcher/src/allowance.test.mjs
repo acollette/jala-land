@@ -6,7 +6,7 @@ import { grant, usd } from './allowance.mjs';
 const config = makeConfig();
 
 test('a wish on the list is granted; anything else gets the default pair', () => {
-  assert.deepEqual(grant({ config, kind: 'work', wish: { model: 'opus', effort: 'high' }, left: 15 }), { ok: true, capUsd: 2.5, minutes: 30, asked: { model: 'opus', effort: 'high' }, asAsked: true, model: 'opus', effort: 'high' });
+  assert.deepEqual(grant({ config, kind: 'work', wish: { model: 'opus', effort: 'high' }, left: 15 }), { ok: true, capUsd: 2.5, minutes: 30, asked: { model: 'opus', effort: 'high' }, asAsked: true, model: 'opus', effort: 'high', bought: false });
   for (const wish of [{ model: 'gpt-9', effort: 'high' }, { model: 'opus', effort: 'extreme' }, { model: null, effort: null }, {}, undefined]) {
     const g = grant({ config, kind: 'close', wish, left: 15 });
     assert.deepEqual([g.ok, g.model, g.effort, g.asAsked, g.capUsd], [true, 'sonnet', 'medium', false, 1]);
@@ -27,4 +27,10 @@ test('a session that would not fit what is left of the day is not started, and t
   assert.match(grant({ config, kind: 'talk', wish: {}, left: -1 }).reason, /^\$0\.00 is left/);
   assert.match(grant({ config, kind: 'dance', wish: {}, left: 15 }).reason, /no session of kind "dance"/);
   assert.equal(usd(0.4), '$0.40');
+});
+
+test('a session bought with the team\'s coins is beyond the day\'s allowance, at the effort it was bought with', () => {
+  const g = grant({ config, kind: 'work', wish: {}, left: 0, bought: { effort: 'high' } });
+  assert.deepEqual([g.ok, g.bought, g.effort, g.capUsd], [true, true, 'high', 2.5]);
+  assert.deepEqual([grant({ config, kind: 'research', wish: {}, left: 0, bought: { effort: null } }).effort, grant({ config, kind: 'research', wish: {}, left: 0 }).ok], ['medium', false]);
 });

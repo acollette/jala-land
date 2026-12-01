@@ -79,6 +79,16 @@ A line marked (default) was chosen by Claude because the owner had not spoken; t
   the asker resumes, at most twice a turn.
 - 2026-12-01. A team's program may wake its decider for a short session when something matters, a few times a day at
   most; every session starts with the team's latest figures from the judge.
+- 2026-12-01. Each team earns a salary in virtual coins, no money moving: 20 % of the dollars by which it beat its
+  benchmark over the week, paid at the week's close. With its coins it may buy extra work sessions beyond its
+  allowance, sessions at higher effort, a research session, paid data or a dedicated RPC (still asked of the owner), a
+  weekend off without a positive week, buildings on its island and a better boat.
+- 2026-12-01. (default) The salary is paid only above the team's best past mark, so a week lost to the benchmark is
+  made up before anything is paid again. What a team holds grows and shrinks with its weekly return, as a manager's
+  own money in his fund. A coin is $0.01; the shop and its prices are facts.json's `purse`.
+- 2026-12-01. (default) Every session that works on the book is told the team's whole record (days and weeks judged,
+  how many beat the benchmark, the recent and the whole return against the benchmark, the deepest fall). The close
+  keeps desk/lessons.md, the plan held against the judge's figures, and every work turn starts from it.
 
 ## The owner's place
 

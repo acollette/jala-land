@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { facts } from './facts.for-tests.mjs';
-import { pct, usd, DASH, agentLabel, speakerLabel, standing, plaqueLines, sessionLine, liveSessions, LIVE_WINDOW_MS, workOf, tellsActivity, placeText, escapeHtml } from './format.js';
+import { pct, usd, coins, DASH, agentLabel, speakerLabel, standing, plaqueLines, sessionLine, liveSessions, LIVE_WINDOW_MS, workOf, tellsActivity, placeText, escapeHtml } from './format.js';
 import { story } from './story.js';
 
 const [first, second] = facts.agents, team = facts.teams.find((t) => t.id === first.team);
@@ -13,14 +13,16 @@ test('an unknown figure is a dash, never zero', () => {
   assert.equal(usd(203.409), '$203.41');
 });
 
-test('the plaque gives the judge\'s value, the day and the week against the benchmark', () => {
+test('the plaque gives the judge\'s value, the day and the week against the benchmark, and the purse', () => {
   const unknown = { day: { return: null, benchmark: null, verdict: null }, week: { return: null, benchmark: null, verdict: null } };
-  assert.deepEqual(plaqueLines(unknown, null).map((l) => l.text), [`value ${DASH}`, `day ${DASH}  ·  benchmark ${DASH}`, `week ${DASH}  ·  benchmark ${DASH}`]);
+  assert.deepEqual(plaqueLines(unknown, null).map((l) => l.text), [`value ${DASH}`, `day ${DASH}  ·  benchmark ${DASH}`, `week ${DASH}  ·  benchmark ${DASH}`, `purse ${DASH}`]);
   assert.equal(plaqueLines(unknown, { value: null }).at(0).text, `value ${DASH}`);
-  assert.deepEqual(plaqueLines(unknown, null).map((l) => l.mark), ['plain', 'unknown', 'unknown']);
-  const known = { day: { return: 0.004, benchmark: 0.001, verdict: null }, week: { return: 0.01, benchmark: 0.02, verdict: 'positive' } };
+  assert.deepEqual(plaqueLines(unknown, null).map((l) => l.mark), ['plain', 'unknown', 'unknown', 'plain']);
+  const known = { day: { return: 0.004, benchmark: 0.001, verdict: null }, week: { return: 0.01, benchmark: 0.02, verdict: 'positive' }, purse: { coins: 12.4 } };
   assert.equal(plaqueLines(known, { value: 200.5 }).at(0).text, 'value $200.50');
-  assert.deepEqual(plaqueLines(known, null).map((l) => l.mark), ['plain', 'ahead', 'ahead']); // a verdict, once given, rules
+  assert.equal(plaqueLines(known, null).at(-1).text, 'purse 12.40 coins');
+  assert.deepEqual([coins(1), coins(0), coins(null), coins(NaN)], ['1.00 coin', '0.00 coins', DASH, DASH]);
+  assert.deepEqual(plaqueLines(known, null).map((l) => l.mark), ['plain', 'ahead', 'ahead', 'plain']); // a verdict, once given, rules
   assert.equal(standing({ return: 0.001, benchmark: 0.002, verdict: null }), 'behind');
 });
 

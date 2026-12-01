@@ -21,6 +21,16 @@ const isView = (v) => isObject(v) && isTime(v.updatedAt) && isShort(v.summary, V
   && Array.isArray(v.positions) && v.positions.length <= VIEW_SHAPE.positions && v.positions.every((p) => isObject(p) && VIEW_SHAPE.positionFields.every((f) => isShort(p[f], VIEW_SHAPE.text)))
   && Array.isArray(v.watching) && v.watching.length <= VIEW_SHAPE.watching && v.watching.every((w) => isShort(w, VIEW_SHAPE.text));
 
+/**
+ * A team's purse as the state holds it (the launcher's purse.mjs makes it): its coins and how they came and went, the
+ * last pay, what it owns (the buildings by the shop's ids, in the order bought; its boat, or null for the one the facts
+ * give it), the weeks whose weekend off it bought (their Mondays) and its last purchases.
+ */
+const isPurse = (p) => isObject(p) && ['coins', 'earned', 'grown', 'spent'].every((k) => typeof p[k] === 'number' && Number.isFinite(p[k]))
+  && (p.lastPay === null || (isObject(p.lastPay) && isDate(p.lastPay.week) && typeof p.lastPay.coins === 'number'))
+  && Array.isArray(p.builds) && p.builds.every(isText) && (p.boat === null || isText(p.boat)) && Array.isArray(p.passes) && p.passes.every(isDate)
+  && Array.isArray(p.recent) && p.recent.every((r) => isObject(r) && isTime(r.time) && isText(r.item) && typeof r.coins === 'number' && isText(r.note));
+
 /** Everything wrong with a state, one sentence each. An empty list is a valid state. */
 export function validateState(s, facts) {
   const bad = [], need = (ok, what) => { if (!ok) bad.push(what); return ok; };
@@ -60,6 +70,7 @@ export function validateState(s, facts) {
     need(isText(t.repository), `${w}.repository must be a path`);
     need(t.note == null || isText(t.note), `${w}.note must be a text or null`);
     need(t.view == null || isView(t.view), `${w}.view must be null or { updatedAt, summary, positions, watching } within its sizes`);
+    need(t.purse == null || isPurse(t.purse), `${w}.purse must be null or { coins, earned, grown, spent, lastPay, builds, boat, passes, recent }`);
     need(t.allowance == null || (isObject(t.allowance) && isDate(t.allowance.day) && isNumberOrNull(t.allowance.spentUsd) && isNumberOrNull(t.allowance.capUsd)), `${w}.allowance must be null or { day, spentUsd, capUsd }`);
     if (need(Array.isArray(t.recaps), `${w}.recaps must be a list`)) {
       for (const [k, r] of t.recaps.entries()) need(isObject(r) && isDate(r.day) && isText(r.did) && isText(r.discussed) && isText(r.plan), `${w}.recaps[${k}] must have day, did, discussed and plan`);

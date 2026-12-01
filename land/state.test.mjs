@@ -84,6 +84,16 @@ test('what the launcher adds is checked too: an agent\'s activity, a team\'s not
     assert.match(broken((s) => { s.teams[teamId].view = bad; })[0], /view must be null or/);
   }
   assert.match(broken((s) => { s.teams[teamId].allowance = { day: 'today', spentUsd: 1, capUsd: 15 }; })[0], /allowance must be null or \{ day, spentUsd, capUsd \}/);
+});
+
+test('a team\'s purse is checked: its coins, the last pay, what it owns and its last purchases', () => {
+  const purse = { coins: 12.4, earned: 15, grown: 0.4, spent: 3, lastPay: { week: '2026-12-07', coins: 4.2 }, builds: ['fountain'], boat: null, passes: ['2026-12-07'], recent: [{ time: '2026-12-08T10:00:00Z', item: 'session', coins: 5, note: 'a second look at the pool' }] };
+  const ok = fresh();
+  ok.teams[teamId].purse = purse;
+  assert.deepEqual(validateState(ok, facts), []);
+  for (const bad of [{ ...purse, coins: null }, { ...purse, lastPay: { week: 'last week', coins: 1 } }, { ...purse, builds: [3] }, { ...purse, passes: ['soon'] }, { ...purse, recent: [{ item: 'session' }] }]) {
+    assert.match(broken((s) => { s.teams[teamId].purse = bad; })[0], /purse must be null or/);
+  }
   assert.match(broken((s) => { s.backoff = { until: 'soon' }; })[0], /backoff must be null or \{ until, reason \}/);
   assert.match(broken((s) => { s.petitions.push({ id: 'p-1', team: teamId, kind: 'wish', text: 'x', time: '2026-11-30T12:00:00Z', state: 'waiting' }); })[0], /kind must be one of: contract, rpc, funds, platform, other/);
 });

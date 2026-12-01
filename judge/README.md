@@ -24,7 +24,8 @@ It then writes three things:
   value, what the owner put in, positions, 14 days of hourly values, the benchmark, the signer's last 20 sends, and the
   problems.
 - `verdicts.jsonl` in the land's folder: at each close, the day's line; at the close of the weekday `life.weekEndsOn`,
-  the week's line; and every hour the day's running figures with a null verdict.
+  the week's line; and every hour the day's running figures with a null verdict. Each line also gives `startUsd`, the
+  wallet's value at the period's start, on which the land's salary turns the week's excess return into dollars.
 - its own state in `~/.jala-land-owner/judge/state.json`: the hourly readings of the last 15 days, the owner's flows,
   and how far the chain's logs have been searched.
 

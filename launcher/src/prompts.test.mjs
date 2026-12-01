@@ -7,6 +7,7 @@ import { landAtStart } from './land-start.mjs';
 import { openTalk, addLine } from './conversation.mjs';
 import { tableOf } from './schedule.mjs';
 import { promptFor, called, islandName, timeLine, grantLine, programLine } from './prompts.mjs';
+import { shopLines } from './purse.mjs';
 import { testFacts } from './testing.mjs';
 
 const facts = testFacts(), config = makeConfig(), DAY = '2026-12-01', now = instantOf(DAY, 14, 2, facts.clock.timezone);
@@ -41,7 +42,7 @@ test('a work turn: who, when, what to leave behind, the decrees, the allowance',
   assert.match(said(specOf({ part: 'night' })), /This is a work turn of the night/);
   assert.match(said(specOf({})), /There is no new decree\./);
   assert.match(p, /Your team has no program: the `program` script of package\.json, once there is one, runs all the time, between sessions too, in the same sandbox as you; .* logs\/program\/output\.log\./);
-  assert.ok(p.length < 1900, 'a prompt is short');
+  assert.ok(p.length < 3600, 'a prompt is short'); // the salary and the shop take about 1,200 of it
 });
 
 test('at a work turn, how to ask a teammate; in an exchange, the question, then its answer and what is left', () => {
@@ -73,19 +74,22 @@ test('at work, the team is told what becomes of its program, as the state says i
 
 test('the close: the verdict as the judge gave it, and no figure the launcher does not have', () => {
   const spec = specOf({ agent: closer.id, kind: 'close', part: null }), state = land(), t = state.teams[team.id];
-  let p = said(spec, state);
+  // The salary's own words ("20 %") are no figure of the day's: the close is read without them.
+  const closeSaid = () => said(spec, state).replace(shopLines(facts).join('\n\n'), '');
+  let p = closeSaid();
+  assert.match(p, /Then hold what the team planned for the day against the judge's figures above, and keep desk\/lessons\.md/);
   assert.match(p, /This is the close of 2026-12-01\. The judge gave no verdict: a day that could not be valued has no verdict and earns nothing\./);
   assert.match(p, /Write desk\/recap\/2026-12-01\.md for the king .* say in desk\/next\.json what the team does next: its model, its effort, and tonight: `work` \(the night turns, within the allowance\) or `rest`\.\n/);
   assert.ok(!/%/.test(p) && !/tavern/.test(p) && !/visit:/.test(p));
   t.day = { date: DAY, return: 0.0042, benchmark: -0.001, verdict: 'positive' };
-  p = said(spec, state);
+  p = closeSaid();
   assert.match(p, /The judge's verdict is positive: the team beat its benchmark\.\n/); // its figures are in the scores at the top
   assert.match(p, /tonight: `tavern` \(the day was positive\), `work` \(the night turns, within the allowance\) or `rest`\./);
   t.day = { date: DAY, return: null, benchmark: null, verdict: 'negative' };
   t.week = { ...t.week, verdict: 'positive' };
-  p = said(spec, state);
+  p = closeSaid();
   assert.match(p, /The judge's verdict is negative: the team did not beat its benchmark\.\n/); // a verdict without its figures: none is written
-  assert.match(p, new RegExp(`The week was positive: for the weekend it may also be \`tavern\`, \`visit:<island>\` \\(${islandsOfKind(facts, 'visit').map((i) => i.id).join(', ')}\\) or \`sail\`\\.`));
+  assert.match(p, new RegExp(`The week was positive, or its weekend off was bought: for the weekend it may also be \`tavern\`, \`visit:<island>\` \\(${islandsOfKind(facts, 'visit').map((i) => i.id).join(', ')}\\) or \`sail\`\\.`));
 });
 
 test('a turn at a table: where, with whom, the topic, the talk so far; then what to take home', () => {
@@ -117,7 +121,7 @@ test('every session that works on the book starts with the team\'s figures from 
   const top = (spec) => promptFor(spec, { facts, config, state: land(), now, judge, verdicts }).split('\n\n')[1];
   const ask = { turn: 'day@x', day: DAY, asker: first.id, to: closer.id, question: 'Q?', round: 1, answer: null };
   for (const spec of [specOf({}), specOf({ agent: closer.id, kind: 'close', part: null }), specOf({ kind: 'answer', part: 'answer', ask }), specOf({ agent: closer.id, kind: 'wake', part: null, wake: { reason: 'r', at: new Date(now).toISOString() } })]) {
-    assert.equal(top(spec), 'The judge values your team\'s wallet at $98.50, of $100.00 the king put in (valued 2026-12-01 13:00).\nToday so far: 2026-12-01, return – against – for the benchmark, verdict –. The last day before: 2026-11-30, return +0.20 % against +0.10 % for the benchmark, verdict positive.', spec.kind);
+    assert.equal(top(spec), 'The judge values your team\'s wallet at $98.50, of $100.00 the king put in (valued 2026-12-01 13:00).\nToday so far: 2026-12-01, return – against – for the benchmark, verdict –. The last day before: 2026-11-30, return +0.20 % against +0.10 % for the benchmark, verdict positive.\nYour record: 1 day judged, 1 beat the benchmark; over the last 1 judged the team returned +0.20 % against +0.100 %, and since the first +0.20 % against +0.100 %. 0 weeks judged, 0 beaten. The deepest fall of the wallet\'s value from a high, over the last 14 days: –.', spec.kind);
   }
   const state = land(), speakers = facts.agents.map((a) => a.id);
   openTalk(state, facts, { id: 't', kind: 'summons', place: tableOf(facts), speakers, topic: null, until: now + 1, day: DAY }, 2);

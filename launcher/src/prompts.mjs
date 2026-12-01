@@ -2,9 +2,9 @@
 // judge (scores.mjs), what kind of session this is and what it must leave behind (the team's desk/README.md), what
 // was granted and what is left of the allowance, where the new decrees are, at work what becomes of the team's
 // program, how it may wake the team and how to ask a teammate, in an exchange the question or its answer, at a wake
-// why the program called, in a turn the king called his words, and at a table the topic and the talk so far. Plain
-// templates, pure. A prompt states only what the launcher knows: a figure it does not have is not written, or written
-// "–".
+// why the program called, in a turn the king called his words, the team's purse and its shop, and at a table the
+// topic and the talk so far. Plain templates, pure. A prompt states only what the launcher knows: a figure it does
+// not have is not written, or written "–".
 
 import { islandOf, islandsOfKind, teamOf, agentsOf, deciderOf } from '../../land/index.mjs';
 import { usd } from './allowance.mjs';
@@ -12,6 +12,7 @@ import { wallClock } from './when.mjs';
 import { programFiles } from './program.mjs';
 import { ASK_FILE, ANSWER_FILE, ASK_MAX, WAKE_FILE, WAKE_MAX } from './desk-read.mjs';
 import { scoreLines } from './scores.mjs';
+import { itemOf, purseLine, shopLines, weekendEarned } from './purse.mjs';
 const titled = (name) => name.toLowerCase().replace(/(^|[\s'])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace("'S", "'s").replace(/^The /, 'the ');
 const roleWords = (role) => role.replace(/-/g, ' ');
 
@@ -35,7 +36,8 @@ export function grantLine(config, grant, left) {
     : grant.asAsked ? 'as the team asked in desk/next.json'
       : grant.asked.model === null && grant.asked.effort === null ? 'the default, since desk/next.json asks for none'
         : `the default: desk/next.json asks for ${grant.asked.model ?? 'no model'} at ${grant.asked.effort ?? 'no effort'}, which is not on the launcher's list (${config.models.join(', ')}; ${config.efforts.join(', ')})`;
-  return `The launcher granted this session the model ${grant.model} at effort ${grant.effort}, ${why}. It may cost up to ${usd(grant.capUsd)}; the team has ${usd(left)} left today of ${usd(config.dailyCapUsd)}, this session included.`;
+  const counted = grant.bought ? `it was bought with the team's coins and counts nothing against today's allowance (${usd(left)} left of ${usd(config.dailyCapUsd)})` : `the team has ${usd(left)} left today of ${usd(config.dailyCapUsd)}, this session included`;
+  return `The launcher granted this session the model ${grant.model} at effort ${grant.effort}, ${grant.bought ? 'as the team bought it' : why}. It may cost up to ${usd(grant.capUsd)}; ${counted}.`;
 }
 
 // Where the team's program writes, from its repository.
@@ -75,7 +77,7 @@ function verdictLine(day) {
 function nightChoices(facts, team) {
   const tonight = team.day.verdict === 'positive' ? '`tavern` (the day was positive), `work` (the night turns, within the allowance) or `rest`' : '`work` (the night turns, within the allowance) or `rest`';
   const visits = islandsOfKind(facts, 'visit').map((i) => i.id), sail = islandsOfKind(facts, 'sail').length > 0;
-  const weekend = team.week.verdict === 'positive' ? ` The week was positive: for the weekend it may also be \`tavern\`, \`visit:<island>\` (${visits.join(', ')})${sail ? ' or `sail`' : ''}.` : '';
+  const weekend = weekendEarned(team) ? ` The week was positive, or its weekend off was bought: for the weekend it may also be \`tavern\`, \`visit:<island>\` (${visits.join(', ')})${sail ? ' or `sail`' : ''}.` : '';
   return `${tonight}.${weekend}`;
 }
 
@@ -90,10 +92,16 @@ const TABLES = {
 const KINDS = {
   work: ({ facts, config, spec, team, journal }) => [
     `This is a work turn${spec.part === 'night' ? ' of the night' : ''}: one session, then you stop until you are woken again.`,
-    `Start from desk/handoff.md and desk/plan.md. ${leaveBehind(journal)}`,
+    `Start from desk/handoff.md, desk/plan.md and desk/lessons.md. ${leaveBehind(journal)}`,
     programLine(config, team.programs.running),
     wakeLine(facts, config, spec),
     spec.part ? askLine(facts, config, spec) : null, // a session run alone (`once`) is in no turn: nobody would answer
+  ],
+  // A session the team bought for building its tools (purse.mjs).
+  research: ({ config, team, journal }) => [
+    'This is a research session your team bought: one long session to build or improve the tools the team decides with (backtests, simulators, monitoring, the program\'s own checks). Send no transaction in it.',
+    `Start from desk/handoff.md, desk/plan.md and desk/lessons.md. ${leaveBehind(journal)}`,
+    programLine(config, team.programs.running),
   ],
   // A wake: the team's program called (wake.mjs).
   wake: ({ facts, config, spec, journal }) => [
@@ -104,6 +112,7 @@ const KINDS = {
   close: ({ facts, spec, team, journal }) => [
     `This is the close of ${spec.day}. ${verdictLine(team.day)}`,
     `Write desk/recap/${spec.day}.md for the king as desk/README.md lays it out (Did, Discussed, Plan; eight lines in all; what happened, not what was hoped), and say in desk/next.json what the team does next: its model, its effort, and tonight: ${nightChoices(facts, team)}`,
+    `Then hold what the team planned for the day against the judge's figures above, and keep desk/lessons.md: add the day's lesson if there is one (what was decided, what came of it, what to do next time), and strike any lesson the figures have since proved wrong. Thirty lines at most: it is read at the start of every work turn.`,
     leaveBehind(journal),
   ],
   talk: ({ facts, spec, state }) => {
@@ -137,8 +146,9 @@ const KINDS = {
   },
 };
 
-// The kinds of session that work on the team's book, and are told its figures first; a table and a postcard are not.
-const SCORED = new Set(['work', 'close', 'answer', 'wake']);
+// The kinds of session that work on the team's book, and are told its figures and its purse first; a table and a
+// postcard are not. Those that plan the team's days are told the salary and the shop too.
+const SCORED = new Set(['work', 'close', 'answer', 'wake', 'research']), SHOPPING = new Set(['work', 'close', 'research']);
 
 /**
  * The prompt of a session the tick decided (`spec`), at the land's time `now`. `judge` is judge.json (or null) and
@@ -149,7 +159,10 @@ export function promptFor(spec, { facts, config, state, now, judge = null, verdi
   const head = `You are the ${roleWords(agent.role)} of ${team.name}, of ${islandName(facts, team.island)}. ${timeLine(facts, now)}`;
   // A turn the king called for (call.mjs) starts with his words.
   const call = spec.call && `The king called you to work now.${spec.call.text ? ` His words: ${spec.call.text}` : ''}`;
-  const scores = SCORED.has(spec.kind) ? scoreLines(facts, { judge, verdicts, teamId: spec.team, day: spec.day }) : null;
+  // A session the team bought with its coins (purse.mjs) says so.
+  const bought = spec.bought && `Your team bought this session with its coins: ${itemOf(facts, spec.bought.item)?.name ?? spec.bought.item}.`;
+  const scores = SCORED.has(spec.kind) ? [scoreLines(facts, { judge, verdicts, teamId: spec.team, day: spec.day }), purseLine(team.purse)] : [];
+  const shop = SHOPPING.has(spec.kind) ? shopLines(facts) : [];
   const body = KINDS[spec.kind]({ facts, config, spec, state, team, journal: wallClock(facts, now).date });
-  return [head, call, scores, decreesLine(spec.decrees.map((d) => d.file)), spec.notice, ...body, grantLine(config, spec.grant, spec.left)].filter(Boolean).join('\n\n');
+  return [head, call, bought, ...scores, decreesLine(spec.decrees.map((d) => d.file)), spec.notice, ...body, ...shop, grantLine(config, spec.grant, spec.left)].filter(Boolean).join('\n\n');
 }

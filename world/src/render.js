@@ -6,6 +6,7 @@ import { pointAt } from './route.js';
 import { CELL, charCell, shipFrame, SHIP_FRAMES } from './sprites.js';
 import { COLOURS, images } from './terrain.js';
 import { plaqueLines } from './format.js';
+import { boughtThings } from './purse.js';
 
 const MARK_COLOURS = { ahead: '#9fe08a', behind: '#f0a58c', unknown: '#c9d3dc', plain: '#e8dcc0' };
 
@@ -100,7 +101,9 @@ export class Renderer {
     const running = new Set(Object.values(state.teams).filter((t) => t.programs.running === true).map((t) => t.island));
     const peopled = new Set(moving.agents.map((a) => a.island));
     const draws = [], works = [];
-    for (const d of this.statics) {
+    // What the teams bought stands among what the facts put there.
+    for (const d of [...this.statics, ...boughtThings(state)]) {
+      if (!images[d.img]) continue;
       const im = images[d.img], s = d.scale ?? 1, [cx, cy] = iso(d.x, d.y), w = im.width * s, h = im.height * s, left = Math.round(cx - w / 2), top = Math.round(cy + TH / 2 - h * d.a);
       if (left > vx1 || top > vy1 || left + w < vx0 || top + h + 40 < vy0) continue;
       draws.push({ key: d.key, order: 0, kind: 'static', d, im, left, top, w, h });
@@ -240,7 +243,7 @@ export class Renderer {
       const sub = team ? team.name + (team.status === 'paused' ? ' · paused' : '') : i.sub;
       g.fillText(sub, Math.round(x - g.measureText(sub).width / 2), Math.round(y + 34 * z + 18 * dpr));
       if (!team) continue;
-      // The plaque: the value, then the day and the week against the benchmark. An unknown figure is a dash.
+      // The plaque: the value, then the day and the week against the benchmark, then the purse. Unknown is a dash.
       for (const [k, line] of plaqueLines(team, judge?.teams?.[teamId] ?? null).entries()) {
         g.fillStyle = MARK_COLOURS[line.mark];
         g.fillText(line.text, Math.round(x - g.measureText(line.text).width / 2), Math.round(y + 34 * z + (34 + k * 15) * dpr));

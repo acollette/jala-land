@@ -11,12 +11,13 @@ test('the defaults are the deployment\'s, and they hold together', () => {
   assert.deepEqual(configProblems(c), []);
   assert.deepEqual([c.landDir, c.privateDir, c.home], ['/Users/Shared/jala-land/land', '/Users/Jala/.jala-land', '/Users/Jala']);
   assert.deepEqual([c.dailyCapUsd, c.sessions.work.capUsd, c.sessions.close.capUsd, c.sessions.talk.capUsd, c.sessions.postcard.capUsd, c.sessions.answer.capUsd, c.askRounds], [15, 2.5, 1, 0.4, 0.2, 0.8, 2]);
-  assert.deepEqual([c.sessions.wake, c.wakes], [{ capUsd: 1, minutes: 10 }, { perDay: 4, gapMinutes: 60 }]);
+  assert.deepEqual([c.sessions.wake, c.sessions.research, c.wakes], [{ capUsd: 1, minutes: 10 }, { capUsd: 5, minutes: 60 }, { perDay: 4, gapMinutes: 60 }]);
   assert.deepEqual([c.models, c.defaultModel, c.defaultEffort], [['haiku', 'sonnet', 'opus', 'fable'], 'sonnet', 'medium']);
   assert.deepEqual(c.wall.closed, [5441, 9151, 9161, 5175, 5176, 55432, 4100]);
-  assert.deepEqual(pathsOf(c), { tokenFile: '/Users/Jala/.jala-land/claude-token', dataDir: '/Users/Jala/.jala-land/launcher', configFile: '/Users/Jala/.jala-land/launcher/config.json', ledger: '/Users/Jala/.jala-land/launcher/ledger.jsonl', lock: '/Users/Jala/.jala-land/launcher/launcher.lock', settings: '/Users/Jala/.jala-land/launcher/settings.json', sessionsDir: '/Users/Jala/.jala-land/launcher/sessions', programsDir: '/Users/Jala/.jala-land/launcher/programs', signerTokens: '/Users/Jala/.jala-land/signer' });
+  assert.deepEqual(pathsOf(c), { tokenFile: '/Users/Jala/.jala-land/claude-token', dataDir: '/Users/Jala/.jala-land/launcher', configFile: '/Users/Jala/.jala-land/launcher/config.json', ledger: '/Users/Jala/.jala-land/launcher/ledger.jsonl', purse: '/Users/Jala/.jala-land/launcher/purse.jsonl', lock: '/Users/Jala/.jala-land/launcher/launcher.lock', settings: '/Users/Jala/.jala-land/launcher/settings.json', sessionsDir: '/Users/Jala/.jala-land/launcher/sessions', programsDir: '/Users/Jala/.jala-land/launcher/programs', signerTokens: '/Users/Jala/.jala-land/signer' });
   assert.equal(c.signerUrl, 'http://127.0.0.1:9470');
   assert.equal(pathsOf(c, { dry: true }).ledger, '/Users/Jala/.jala-land/launcher/ledger.dry.jsonl');
+  assert.equal(pathsOf(c, { dry: true }).purse, '/Users/Jala/.jala-land/launcher/purse.dry.jsonl');
 });
 
 test('a configuration gives only what differs: objects are merged, lists and figures replaced', () => {
