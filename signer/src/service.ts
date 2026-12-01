@@ -7,13 +7,13 @@
  * is a refusal. One call at a time per team, so that two transactions never take the same nonce.
  */
 import { encodeFunctionData, getAddress, parseAbi, type Address, type Hex, type LocalAccount } from 'viem';
-import { accept, allowed, BOOK_RULES, find, propose, refuseEntry, stateOf, type Entry, type EntryState } from './book.js';
+import { accept, allowed, find, propose, refuseEntry, stateOf, usableAt, type Entry, type EntryState } from './book.js';
 import type { ChainClient } from './chain.js';
 import { brief } from './errors.js';
 import { checkCall, checkTrace, strangers, type Call, type Party } from './policy.js';
 import type { JournalLine, Store } from './store.js';
 
-/** A call as a team's program gives it: the chain by its id or by the name the configuration gave it. */
+/** A call as a team's program gives it: the chain by its id or by its name in the land's facts. */
 export interface Step { chain: number | string; to: Address; data: Hex; value: bigint }
 
 export type Outcome =
@@ -35,6 +35,8 @@ export interface BookView {
 
 export interface Service {
   readonly teams: readonly string[];
+  /** The owner's address, where withdrawals go: the configuration's. */
+  readonly owner: Address;
   address(team: string): Promise<Address>;
   book(team: string): BookView;
   send(team: string, step: Step): Promise<Outcome>;
@@ -81,6 +83,7 @@ export function createService(d: Deps): Service {
     return team;
   };
 
+  const notServed = (x: number | string) => ({ ok: false as const, reason: `chain ${x} is not served` });
   const chainOf = (x: number | string) => {
     const id = typeof x === 'number' ? x : /^\d+$/.test(x) ? Number(x) : null;
     return d.chains.find((c) => (id === null ? c.name === String(x).toLowerCase() : c.id === id));
@@ -162,7 +165,7 @@ export function createService(d: Deps): Service {
     const chain = chainOf(step.chain);
     const call: Call | null = chain ? { chainId: chain.id, to: getAddress(step.to), data: step.data, value: step.value } : null;
     let outcome: Outcome;
-    if (!chain || !call) outcome = { kind: 'refused', reason: `chain ${step.chain} is not served` };
+    if (!chain || !call) outcome = { kind: 'refused', reason: notServed(step.chain).reason };
     else {
       try {
         outcome = await pass(team, call, chain.client, evenPaused);
@@ -192,6 +195,7 @@ export function createService(d: Deps): Service {
 
   return {
     teams: d.teams,
+    owner: d.owner,
 
     address: async (team) => (await d.account(known(team))).address,
 
@@ -199,7 +203,7 @@ export function createService(d: Deps): Service {
       const now = d.now();
       const entries = d.store.book(known(team)).entries.map((e) => {
         const state = stateOf(e, now);
-        return { ...e, state, ...(state === 'waiting' ? { usableAt: e.proposedAt + BOOK_RULES.waitSec } : {}) };
+        return { ...e, state, ...(state === 'waiting' ? { usableAt: usableAt(e) } : {}) };
       });
       return { team, paused: d.store.paused(team) !== null, entries };
     },
@@ -209,7 +213,7 @@ export function createService(d: Deps): Service {
     async propose(team, p) {
       known(team);
       const chain = chainOf(p.chain);
-      if (!chain) return noted(team, 'team', 'propose', null, { ok: false, reason: `chain ${p.chain} is not served` });
+      if (!chain) return noted(team, 'team', 'propose', null, notServed(p.chain));
       const address = getAddress(p.address);
       const wanted = { chainId: chain.id, address, label: p.label, reason: p.reason };
       const entry = { chainId: chain.id, address, label: p.label.trim() };
@@ -240,13 +244,13 @@ export function createService(d: Deps): Service {
       const e = find(book, chain.id, address);
       const state = e ? stateOf(e, now) : 'refused';
       if (!e || state === 'refused') return no('the owner refused this contract');
-      return noted(team, 'team', 'propose', entry, { ok: true, state, ...(state === 'waiting' ? { usableAt: e.proposedAt + BOOK_RULES.waitSec } : {}) });
+      return noted(team, 'team', 'propose', entry, { ok: true, state, ...(state === 'waiting' ? { usableAt: usableAt(e) } : {}) });
     },
 
     accept(team, p) {
       known(team);
       const chain = chainOf(p.chain);
-      if (!chain) return noted(team, 'owner', 'accept', null, { ok: false, reason: `chain ${p.chain} is not served` });
+      if (!chain) return noted(team, 'owner', 'accept', null, notServed(p.chain));
       const address = getAddress(p.address);
       d.store.saveBook(team, accept(d.store.book(team), { chainId: chain.id, address, label: p.label }, d.now()));
       return noted(team, 'owner', 'accept', { chainId: chain.id, address, label: p.label.trim() }, { ok: true });
@@ -255,7 +259,7 @@ export function createService(d: Deps): Service {
     refuse(team, p) {
       known(team);
       const chain = chainOf(p.chain);
-      if (!chain) return noted(team, 'owner', 'refuse', null, { ok: false, reason: `chain ${p.chain} is not served` });
+      if (!chain) return noted(team, 'owner', 'refuse', null, notServed(p.chain));
       const address = getAddress(p.address);
       const entry = { chainId: chain.id, address };
       const before = d.store.book(team);
@@ -264,10 +268,10 @@ export function createService(d: Deps): Service {
       return noted(team, 'owner', 'refuse', entry, { ok: true });
     },
 
-    pause(team, reason) {
-      const at = d.now();
-      d.store.setPaused(known(team), { at, reason: reason.trim() || 'paused by the owner' });
-      d.store.append({ at, team, by: 'owner', action: 'pause', verdict: 'done', reason: reason.trim() || 'paused by the owner' });
+    pause(team, given) {
+      const at = d.now(), reason = given.trim() || 'paused by the owner';
+      d.store.setPaused(known(team), { at, reason });
+      d.store.append({ at, team, by: 'owner', action: 'pause', verdict: 'done', reason });
     },
 
     resume(team) {

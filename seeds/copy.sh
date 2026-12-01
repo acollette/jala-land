@@ -1,14 +1,15 @@
 #!/bin/sh
-# Makes a team's seed from mm-new. It only reads mm-new: the list of files comes from git's index (read with optional
-# locks off, so not even the index's stat cache is refreshed), and rsync copies from it, never to it.
-# Only tracked files are copied, so the .env, data/, node_modules and anything else git ignores never leave mm-new.
+# Makes a team's seed, or the judge's frozen copy, from mm-new. It only reads mm-new: the list of files comes from git's
+# index (read with optional locks off, so not even the index's stat cache is refreshed), and rsync copies from it, never
+# to it. Only tracked files are copied, so the .env, data/, node_modules and anything else git ignores never leave mm-new.
 #
 #   sh seeds/copy.sh amm      <target folder>
 #   sh seeds/copy.sh lending  <target folder>
+#   sh seeds/copy.sh frozen   seeds/frozen
 set -eu
 
 SRC="${JALA_SEED_SOURCE:-$HOME/Documents/mm-new}"
-TEAM="${1:?team: amm or lending}"
+TEAM="${1:?team: amm, lending or frozen}"
 DEST="${2:?target folder}"
 
 case "$DEST" in
@@ -39,7 +40,15 @@ case "$TEAM" in
 ^infra/postgres/(init|lending)/
 ^docs/lending/
 ^CLAUDE\.md$" ;;
-  *) echo "unknown team: $TEAM" >&2; exit 1 ;;
+  frozen)
+    # The judge's copy of the desks' valuation code, the least it runs: the registry (chains, assets, price sources,
+    # protocol contracts), @mm/chain (clients, balances, prices, logs), the return maths of packages/nav and the
+    # concentrated-liquidity maths of markets/math. The rest of packages/nav needs the desks' database, hedge venues and
+    # bridges, and the protocol adapters need the signing package: the judge reads positions itself (judge/README.md).
+    KEEP='^packages/(registry|chain)/
+^packages/nav/src/returns(\.test)?\.ts$
+^markets/math/src/cl(\.test)?\.ts$' ;;
+  *) echo "unknown target: $TEAM" >&2; exit 1 ;;
 esac
 
 LIST="$(mktemp)"

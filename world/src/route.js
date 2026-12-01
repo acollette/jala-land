@@ -1,7 +1,7 @@
 // Ways across the land: a boat's curved route over water, an agent's walk over land, and a whole journey (walk to the
 // boat, sail, walk to the spot) as a function of time. Pure arithmetic over geo.js, so that it can be tested in Node.
 
-import { N, foot, isLand, isSea, tile, mooring, shoreOf, crossingSeconds, island } from './geo.js';
+import { N, ISLANDS, facts, foot, isLand, isSea, tile, thingAt, isBig, mooring, shoreOf, island } from './geo.js';
 
 // ---------------------------------------------------------------- lines
 
@@ -29,14 +29,17 @@ export function pointAt(line, u) {
 
 // ---------------------------------------------------------------- finding a way
 
-let grids = null;
+let grids = null, walls = [];
+// Where a building stands: an agent walks round it, not through it.
+const built = (x, y) => walls.some(([wx, wy]) => Math.hypot(x - wx, y - wy) < 1.5);
 /** The sea and the land as two grids of whole tiles, with what it costs to cross each: a boat keeps off the coast. */
 function getGrids() {
-  if (grids) return grids;
+  if (grids?.of === facts) return grids;
   const land = new Uint8Array(N * N), sea = new Uint8Array(N * N), seaCost = new Float32Array(N * N), landCost = new Float32Array(N * N);
+  walls = ISLANDS.flatMap((i) => i.things.filter(isBig).map((t) => thingAt(i, t)));
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const k = tile(x, y).kind;
-    land[y * N + x] = k === 'grass' || k === 'sand' ? 1 : 0;
+    land[y * N + x] = (k === 'grass' || k === 'sand') && !built(x, y) ? 1 : 0;
     sea[y * N + x] = k === 'shallow' || k === 'deep' ? 1 : 0;
   }
   const near = (grid, x, y, r) => {
@@ -51,7 +54,7 @@ function getGrids() {
     seaCost[y * N + x] = near(sea, x, y, 1) ? 8 : near(sea, x, y, 2) ? 3 : 1;
     landCost[y * N + x] = near(land, x, y, 1) ? 3 : 1;
   }
-  grids = { land, sea, seaCost, landCost };
+  grids = { of: facts, land, sea, seaCost, landCost };
   return grids;
 }
 
@@ -150,13 +153,19 @@ export function seaRoute(a, b) {
   const { sea, seaCost } = getGrids();
   const wet = (pts) => fill(pts, 0.3).every(([x, y]) => isSea(x, y));
   if (clear(a, b, seaOk)) {
-    // Open sea between the two: a single bow, as the draft drew its routes (a curve pulled 40 pixels down the screen).
-    const c = [(a[0] + b[0]) / 2 + 1.25, (a[1] + b[1]) / 2 + 1.25], bow = [];
-    for (let k = 0; k <= 24; k++) {
-      const t = k / 24, u = 1 - t;
-      bow.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]);
+    // Open sea between the two: a single bow, as the draft drew its routes. It is pulled across the route, down the
+    // screen if the coasts allow, by a share of the distance so that a long crossing bends as visibly as a short one.
+    const dx = b[0] - a[0], dy = b[1] - a[1], far = Math.hypot(dx, dy), down = dx - dy >= 0 ? 1 : -1;
+    const nx = (-dy / far) * down, ny = (dx / far) * down, sag = Math.min(5, Math.max(1.25, 0.16 * far));
+    for (const pull of [sag, -sag, sag / 2, -sag / 2]) {
+      const c = [(a[0] + b[0]) / 2 + nx * pull, (a[1] + b[1]) / 2 + ny * pull], bow = [];
+      for (let k = 0; k <= 24; k++) {
+        const t = k / 24, u = 1 - t;
+        bow.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]);
+      }
+      if (wet(bow)) return polyline(bow);
     }
-    return polyline(wet(bow) ? bow : [a, b]);
+    return polyline([a, b]);
   }
   const path = findPath(sea, seaCost, nearestOn(sea, a), nearestOn(sea, b));
   const points = path ? pull([a, ...path.slice(1, -1), b], seaOk) : [a, b];
@@ -168,11 +177,12 @@ export function seaRoute(a, b) {
   return polyline(points);
 }
 
-const landOk = (x, y) => isLand(x, y);
+// Firm ground clear of the buildings; at its two ends a walk may touch one, since a spot can be at a door.
+const landOk = (x, y, fromStart, toEnd) => isLand(x, y) && (fromStart < 1.6 || toEnd < 1.6 || !built(x, y));
 /** An agent's walk between two points of one island: straight if the ground allows, else around the water. */
 export function walkPath(a, b) {
-  if (clear(a, b, landOk)) return polyline([a, b]);
   const { land, landCost } = getGrids();
+  if (clear(a, b, landOk)) return polyline([a, b]);
   const path = findPath(land, landCost, nearestOn(land, a), nearestOn(land, b));
   if (!path) return polyline([a, b]);
   return polyline(round(pull([a, ...path.slice(1, -1), b], landOk), 1));
@@ -180,15 +190,17 @@ export function walkPath(a, b) {
 
 // ---------------------------------------------------------------- a journey
 
-export const WALK_PX_S = 110; // an agent's pace, in world pixels a second
-export const BOARD_S = 0.7; // the step between the shore and the deck
+const WALK_PX_S = 110; // an agent's pace, in world pixels a second
+const BOAT_PX_S = 48; // a boat's pace when the state gives the journey no times
+const BOARD_S = 0.7; // the step between the shore and the deck
+const LANDING_GAP_S = 0.5; // between two passengers stepping ashore
 const DECK = [[-0.35, 0.25], [0.4, -0.45], [0.05, -0.1], [-0.15, 0.55]]; // where each passenger stands on a boat
 
 /**
  * Plan a journey between two islands, or a walk on one.
  *   members: [{ id, from: [x, y], to: [x, y] }] in tiles
  *   boat: 'team' | 'skiff' | 'ship' (ignored for a walk); slot: which mooring beside the quay
- *   seconds: how long the whole journey lasts in the viewer's time; left out, it is the crossing's usual time
+ *   seconds: how long the whole journey lasts in the viewer's time; left out, the boat sails at its usual pace
  *   afloat: [x, y] if the journey starts on the water (a boat turned round at sea)
  * The members walk to the shore, step aboard, the boat sails when the last is aboard, and they walk to their spots.
  * Walking never takes more than 45 % of the time: with a short time the agents hurry.
@@ -200,17 +212,18 @@ export function planJourney({ members, fromIsland, toIsland, boat = 'skiff', slo
     const total = seconds ?? natural;
     return { walk: true, fromIsland, toIsland, seconds: total, members: members.map((m, k) => ({ id: m.id, out: walks[k], outS: Math.min(total, (walks[k].length / WALK_PX_S) * (total / natural)) })) };
   }
-  const total = seconds ?? crossingSeconds(fromIsland, toIsland);
   const m0 = afloat ?? mooring(fromIsland, toIsland, slot), m1 = mooring(toIsland, fromIsland, slot);
-  const s0 = afloat ? null : shoreOf(fromIsland, m0), s1 = shoreOf(toIsland, m1);
+  const s0 = afloat ? null : shoreOf(fromIsland, m0), s1 = shoreOf(toIsland, m1), route = seaRoute(m0, m1);
   const plans = members.map((m, k) => {
     const out = afloat ? null : walkPath(m.from, s0), back = walkPath(s1, m.to);
-    return { id: m.id, deck: DECK[k % DECK.length], out, outS: out ? out.length / WALK_PX_S : 0, in: back, inS: back.length / WALK_PX_S };
+    // They step ashore one after the other, not as one.
+    return { id: m.id, deck: DECK[k % DECK.length], out, outS: out ? out.length / WALK_PX_S : 0, in: back, inS: back.length / WALK_PX_S, wait: k * LANDING_GAP_S };
   });
-  const before = afloat ? 0 : Math.max(...plans.map((p) => p.outS)) + BOARD_S, after = Math.max(...plans.map((p) => p.inS)) + BOARD_S;
+  const before = afloat ? 0 : Math.max(...plans.map((p) => p.outS)) + BOARD_S, after = Math.max(...plans.map((p) => p.wait + p.inS)) + BOARD_S;
+  const total = seconds ?? before + after + route.length / BOAT_PX_S;
   const k = Math.min(1, (0.45 * total) / (before + after));
-  for (const p of plans) { p.outS *= k; p.inS *= k; }
-  return { walk: false, boat, slot, fromIsland, toIsland, seconds: total, board: BOARD_S * k, sailStart: before * k, sailEnd: total - after * k, m0, m1, s0, s1, route: seaRoute(m0, m1), members: plans };
+  for (const p of plans) { p.outS *= k; p.inS *= k; p.wait *= k; }
+  return { walk: false, boat, slot, fromIsland, toIsland, seconds: total, board: BOARD_S * k, sailStart: before * k, sailEnd: total - after * k, s0, s1, route, members: plans };
 }
 
 // A boat gathers way and loses it: half speed at both ends, one and a half in the middle.
@@ -242,22 +255,21 @@ export function memberPose(plan, index, t) {
     const f = (t - m.outS) / plan.board, [fx, fy] = foot(plan.s0[0], plan.s0[1]), [dx, dy] = foot(deck.x, deck.y);
     return { x: plan.s0[0] + (deck.x - plan.s0[0]) * f, y: plan.s0[1] + (deck.y - plan.s0[1]) * f, vx: dx - fx, vy: dy - fy, doing: 'board', lift: f };
   }
-  if (t < plan.sailEnd) return { ...deck, vx: boat.vx, vy: boat.vy, doing: 'aboard', lift: 1 };
-  if (t < plan.sailEnd + plan.board) {
-    const f = (t - plan.sailEnd) / plan.board, [fx, fy] = foot(deck.x, deck.y), [dx, dy] = foot(plan.s1[0], plan.s1[1]);
+  const ashore = plan.sailEnd + m.wait;
+  if (t < ashore) return { ...deck, vx: boat.vx, vy: boat.vy, doing: 'aboard', lift: 1 };
+  if (t < ashore + plan.board) {
+    const f = (t - ashore) / plan.board, [fx, fy] = foot(deck.x, deck.y), [dx, dy] = foot(plan.s1[0], plan.s1[1]);
     return { x: deck.x + (plan.s1[0] - deck.x) * f, y: deck.y + (plan.s1[1] - deck.y) * f, vx: dx - fx, vy: dy - fy, doing: 'land', lift: 1 - f };
   }
-  const walked = t - plan.sailEnd - plan.board;
+  const walked = t - ashore - plan.board;
   if (walked < m.inS) return { ...pointAt(m.in, walked / m.inS), doing: 'walk', lift: 0 };
   const p = pointAt(m.in, 1);
   return { ...p, vx: 0, vy: 0, doing: 'arrived', lift: 0 };
 }
 
-/** Which boat a group takes: the big ship for a sailing trip, the team's boat for two of a team, a skiff alone. */
+/** Which boat a group takes: the ship for a sailing trip or a mixed company, the team's boat for two of a team, a skiff alone. */
 export function boatFor(agents, fromIsland, toIsland) {
-  const teams = new Set(agents.map((a) => a.team));
-  if (fromIsland === 'reef' || toIsland === 'reef' || teams.size > 1) return 'ship';
+  const trip = [fromIsland, toIsland].some((id) => island(id).kind === 'sail');
+  if (trip || new Set(agents.map((a) => a.team)).size > 1) return 'ship';
   return agents.length > 1 ? 'team' : 'skiff';
 }
-
-export { island };

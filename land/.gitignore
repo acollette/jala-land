@@ -1,0 +1,4 @@
+# What the land writes while it runs.
+orders.jsonl
+state.json.before-sim
+*.tmp

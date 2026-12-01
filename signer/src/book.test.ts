@@ -1,6 +1,6 @@
 import type { Address } from 'viem';
 import { describe, expect, it } from 'vitest';
-import { accept, allowed, BOOK_RULES, propose, refuseEntry, stateOf, waiting, type Book } from './book.js';
+import { accept, allowed, BOOK_RULES, propose, refuseEntry, stateOf, usableAt, type Book } from './book.js';
 
 const A: Address = '0x3333333333333333333333333333333333333333';
 const B: Address = '0x4444444444444444444444444444444444444444';
@@ -16,8 +16,7 @@ describe('the book of allowed contracts', () => {
     expect(allowed(book, BASE, A, T0)).toBe(false);
     expect(allowed(book, BASE, A, T0 + DAY - 1)).toBe(false);
     expect(allowed(book, BASE, A, T0 + DAY)).toBe(true);
-    expect(waiting(book, T0).map((e) => e.usableAt)).toEqual([T0 + DAY]);
-    expect(waiting(book, T0 + DAY)).toEqual([]);
+    expect(book.entries.map(usableAt)).toEqual([T0 + DAY]);
   });
 
   it('allows it on its own chain only', () => {

@@ -1,0 +1,5 @@
+{
+  "base": "https://base-rpc.publicnode.com",
+  "ethereum": "https://ethereum-rpc.publicnode.com",
+  "arbitrum": "https://arb1.arbitrum.io/rpc"
+}

@@ -1,40 +1,67 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { isTeamId, parseConfig, parseTokens } from './config.js';
+import { isTeamId, parseConfig, parseFacts, parseTokens, servedChains } from './config.js';
 
-const example = () => JSON.parse(readFileSync(new URL('../config.example.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+const file = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as Record<string, unknown>;
+const example = () => file('../config.example.json');
 const OWNER = '0x2222222222222222222222222222222222222222';
 const token = (c: string) => c.repeat(32);
+const CHAINS = [{ id: 8453, name: 'base' }, { id: 1, name: 'ethereum' }];
 
 describe('parseConfig', () => {
   it('reads the example once the owner\'s address is put in, and refuses it as it is', () => {
     expect(() => parseConfig(example())).toThrow(/still the zero address/);
-    const config = parseConfig({ ...example(), owner: OWNER });
-    expect(config.port).toBe(9470);
-    expect(config.owner).toBe(OWNER);
-    expect(config.passphrase).toEqual({ from: 'keychain' });
-    expect(config.chains.map((c) => c.id)).toEqual([8453, 1, 42161]);
-    expect(config.receiptTimeoutSec).toBe(120);
+    expect(parseConfig({ ...example(), owner: OWNER })).toEqual({ port: 9470, owner: OWNER, passphrase: { from: 'keychain' }, receiptTimeoutSec: 120 });
   });
 
   it('names what is missing or odd', () => {
     const good = { ...example(), owner: OWNER };
     expect(() => parseConfig({ ...good, port: '9470' })).toThrow(/"port"/);
     expect(() => parseConfig({ ...good, owner: '0x1234' })).toThrow(/"owner"/);
-    expect(() => parseConfig({ ...good, stateDir: 'state' })).toThrow(/absolute/);
     expect(() => parseConfig({ ...good, passphrase: { from: 'file' } })).toThrow(/"path"/);
+    expect(() => parseConfig({ ...good, passphrase: { from: 'file', path: 'pass' } })).toThrow(/absolute/);
     expect(() => parseConfig({ ...good, passphrase: { from: 'prompt' } })).toThrow(/keychain/);
-    expect(() => parseConfig({ ...good, chains: [] })).toThrow(/at least one chain/);
-    expect(() => parseConfig({ ...good, chains: [{ id: 1, name: 'a', rpcUrl: 'https://a.example' }, { id: 1, name: 'b', rpcUrl: 'https://b.example' }] })).toThrow(/share/);
-    expect(() => parseConfig({ ...good, chains: [{ id: 1, name: '8453', rpcUrl: 'https://a.example' }] })).toThrow(/odd "name"/);
-    expect(() => parseConfig({ ...good, chains: [{ id: 1, name: 'a', rpcUrl: 'ftp://a.example' }] })).toThrow(/rpcUrl/);
+    expect(() => parseConfig({ ...good, receiptTimeoutSec: 0 })).toThrow(/receiptTimeoutSec/);
+  });
+});
+
+describe('parseFacts', () => {
+  it('takes the teams and the chains of the land\'s own facts', () => {
+    expect(parseFacts(file('../../land/facts.json'))).toEqual({
+      teams: ['amm', 'lend'],
+      chains: [{ id: 8453, name: 'base' }, { id: 1, name: 'ethereum' }, { id: 42161, name: 'arbitrum' }],
+    });
+  });
+
+  it('refuses what the signer could not use', () => {
+    const good = { teams: [{ id: 'amm' }], chains: CHAINS };
+    expect(() => parseFacts({ ...good, teams: [] })).toThrow(/no team/);
+    expect(() => parseFacts({ ...good, teams: [{ id: 'owner' }] })).toThrow(/team 0/);
+    expect(() => parseFacts({ ...good, teams: [{ id: 'amm' }, { id: 'amm' }] })).toThrow(/share an id/);
+    expect(() => parseFacts({ ...good, chains: [] })).toThrow(/no chain/);
+    expect(() => parseFacts({ ...good, chains: [{ id: 1, name: 'a' }, { id: 1, name: 'b' }] })).toThrow(/share/);
+    expect(() => parseFacts({ ...good, chains: [{ id: 1, name: '8453' }] })).toThrow(/odd "name"/);
+  });
+});
+
+describe('servedChains', () => {
+  it('serves the land\'s chains that rpc.json gives an address, and the example gives every chain of the land one', () => {
+    expect(servedChains(CHAINS, { base: 'https://a.example' })).toEqual([{ id: 8453, name: 'base', rpcUrl: 'https://a.example' }]);
+    const land = parseFacts(file('../../land/facts.json')).chains;
+    expect(servedChains(land, file('../../setup/rpc.example.json')).map((c) => c.name)).toEqual(land.map((c) => c.name));
+  });
+
+  it('refuses a chain the land does not know, an odd address, and no chain at all', () => {
+    expect(() => servedChains(CHAINS, { base: 'https://a.example', optimism: 'https://b.example' })).toThrow(/"optimism" is no chain/);
+    expect(() => servedChains(CHAINS, { base: 'ftp://a.example' })).toThrow(/http/);
+    expect(() => servedChains(CHAINS, {})).toThrow(/no chain/);
   });
 });
 
 describe('parseTokens', () => {
   it('reads the owner\'s token and one per team', () => {
-    const tokens = parseTokens({ owner: token('o'), teams: { amm: token('a'), lending: token('l') } });
-    expect(Object.keys(tokens.teams)).toEqual(['amm', 'lending']);
+    const tokens = parseTokens({ owner: token('o'), teams: { amm: token('a'), lend: token('l') } });
+    expect(Object.keys(tokens.teams)).toEqual(['amm', 'lend']);
   });
 
   it('refuses a short token, a shared token, and a team that is not a team id, without repeating any token', () => {
@@ -52,7 +79,7 @@ describe('parseTokens', () => {
       } catch (e) {
         message = (e as Error).message;
       }
-      expect(message).toMatch(/^the token file/);
+      expect(message).toMatch(/^the tokens/);
       expect(message).not.toContain(token('o'));
       expect(message).not.toContain(token('a'));
     }

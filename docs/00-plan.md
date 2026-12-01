@@ -14,36 +14,49 @@ Read docs/decisions.md with this. The plan says how the decisions are built; it 
    verdict and earns nothing.
 5. **The owner is asked rarely and shortly.** A request is one line with its reason, in the map.
 
-## 2. Three accounts on the Mac
+## 2. Two accounts on the Mac
 
 | Account | Runs | Can reach |
 | --- | --- | --- |
-| the owner's | mm-new and his own work; the god's services: the signer, the judge, the map | everything of his own |
-| `jala` (new) | the four agents, the two team repositories, the teams' bots, the launcher | only its own home, and the signer and the judge over loopback |
+| the owner's | mm-new and his own work; the king's services: the signer, the judge, the map | everything of his own |
+| `jala` (new) | the four agents, the two team repositories, the teams' bots, the launcher | only its own home, the land's shared folder, and the signer over loopback |
 
 The owner's Documents folder is already closed to other accounts, so `jala` cannot even read mm-new. Files are not the
 only way in, though: every account on a Mac reaches every service listening on 127.0.0.1, and the live desks' local
 database and the tunnels to their droplet listen there. setup/wall.sh closes that: a firewall rule (pf, by account)
-lets `jala` open local connections only to the signer, the teams' own databases, the map and a range of ports kept
-for the teams' programs (20000 to 29999). Its access to the internet is unchanged. The agents log in
+lets `jala` open local connections only to the signer, the teams' own databases, the map, a range of ports kept
+for the teams' programs (20000 to 29999), and the ports the system assigns by itself (49152 and above), because the
+sandbox Claude Code runs an agent's commands in reaches the internet through a local proxy on one of those. None of the
+live desks' ports is in that range. Its access to the internet is unchanged. The agents log in
 to Claude in the `jala` account with a long-lived token (`claude setup-token`); the launcher unsets any API key before
 each run so that nothing is ever billed to the API.
 
 ## 3. The parts
 
 ```
-jala-land/            the god's repository (this one), in the owner's account
+jala-land/            the king's repository (this one), in the owner's account
   docs/               the plan and the decisions
   seeds/              how the two seeds are made from mm-new, and the frozen copy the judge reads with
   signer/             holds the two keys; the rules; the only program that signs
-  judge/              values each wallet at the close of the day; the benchmark; the verdict
-  land/               the state of the land: where each agent is, verdicts, recaps, requests, allowances
-  map/                the fork of claude-ville with the Jala Land view
+  judge/              values each wallet at the close of the day; the benchmark; the verdict (not built yet)
+  land/               the land's facts and state, and the code every part reads them with
+  launcher/           wakes the agents, counts their tokens, runs their meetings and their nights out
+  world/              the map: the sea and the islands, drawn from the land's state
+  setup/              the scripts that make the jala account, the wall and the hand-over
+  map/                the clone of claude-ville the sprites come from; not run
 
-/Users/jala/          the agents' account
+/Users/Shared/jala-land/land/   the land's data, the one place both accounts meet: facts.json, state.json (written
+                                by the launcher), orders.jsonl (written by the map), verdicts.jsonl (the judge's)
+
+/Users/Jala/          the agents' account
   teams/amm/          the AMM team's repository, grown from the markets seed
   teams/lending/      the lending team's repository, grown from the lending seed
-  launcher/           wakes the agents, counts their tokens, runs their meetings and their nights out
+  jala-land/          a copy of launcher/ and of land/'s code, brought by setup/handoff.sh and setup/jala-install.sh
+  .jala-land/         the subscription token, each team's signer token and the launcher's ledger; closed to the
+                      agents (the launcher gives a session its own team's token in its environment)
+
+~/.jala-land-owner/   the owner's side, readable by him alone, made by setup/signer.sh: rpc.json (each chain's RPC
+                      address, read by the signer and the judge) and signer/ (its configuration, keys, tokens, state)
 ```
 
 ### The seeds
@@ -87,16 +100,17 @@ The teams' bots are ordinary programs and run all the time. An agent is a Claude
 - **The weekend.** After a positive week a team may take it off: the tavern, a touristic island, a sailing trip with
   others. Otherwise it works.
 
-**Allowance.** Each run is `claude -p` with a turn limit and JSON output, so the launcher knows the tokens it used.
-Each team has a daily allowance; the launcher refuses a session that would pass it. All agents stop when the account's
-five-hour window or its week is too full for the owner's own work. A team asks for the model and effort of its next
-session in a small file; the launcher grants it within the allowance.
+**Allowance.** Each run is `claude -p` with a cost cap and JSON output, so the launcher knows what it used. Each team
+has a daily allowance; the launcher refuses a session that would pass it. When a session hits the subscription's
+limit, every session stops for an hour. A team asks for the model and effort of its next session in a small file; the
+launcher grants it within the allowance. launcher/README.md has the detail.
 
 ### The map
 
-The fork keeps claude-ville's server and Claude adapter, pointed at the `jala` account's sessions. The Jala Land view
-is new: the sea, the team islands, the tavern island, the touristic islands, the boats. An agent stands where the land
-says it is (at work, at the tavern, at sea) and is lit when its session is live. Each island shows its value, its day
+The map is our own (world/), with claude-ville's sprites: the sea, the team islands, the tavern island, the touristic
+islands, the boats. It reads the land's state and nothing else. The wall keeps a server of the `jala` account from
+answering the owner's, so the launcher, which follows every session anyway, writes what each agent is doing into the
+state. An agent stands where the land says it is (at work, at the tavern, at sea) and is lit when its session is live. Each island shows its value, its day
 and its week against the benchmark. A panel per island holds the recaps; one panel holds the requests waiting for the
 owner, with yes and no.
 
@@ -106,7 +120,7 @@ owner, with yes and no.
 2. The seeds: the copy script, then each seed standing alone with its own database, `pnpm check` green.
 3. The signer and the judge, tested on forks with no real key.
 4. The launcher: one team, one work session, one recap; then meetings, the tavern, allowances.
-5. The map: the fork, then the Jala Land view fed by the land's state.
+5. The map: our own view, fed by the land's state.
 6. The `jala` account, the Claude login there, the two wallets made by the signer.
 7. The owner funds the two addresses; the teams go live.
 

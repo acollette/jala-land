@@ -1,29 +1,28 @@
-// The state of the land: what a valid state.json is, the empty land before any agent exists, and how it is read and
-// written. Whoever writes state.json writes it whole and atomically (a temporary file, then a rename), so that a
-// reader never sees half a state. The places an agent can be are the map's (world/src/geo.js).
+// What a state of the land is: the check every writer runs before writing state.json, and the empty land before any
+// agent exists. Pure: the facts (facts.json) are given, nothing is read from the disk here.
 
-import { readFile, writeFile, rename } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import { ISLAND_IDS, island, spotNames, TEAM_IDS } from '../world/src/geo.js';
+import { islandOf, spotNames, spotFor } from './facts.mjs';
+import { mondayOf } from './clock.mjs';
 
-export const STATE_PATH = fileURLToPath(new URL('./state.json', import.meta.url));
-export const ORDERS_PATH = fileURLToPath(new URL('./orders.jsonl', import.meta.url));
-export const BACKUP_PATH = fileURLToPath(new URL('./state.before-sim.json', import.meta.url));
-
-export const TEAM_STATUSES = ['working', 'paused'];
-export const VERDICTS = ['positive', 'negative'];
-export const ROLES = ['quant', 'asset-manager'];
-export const PETITION_KINDS = ['contract', 'rpc', 'funds', 'other'];
-export const PETITION_STATES = ['waiting', 'granted', 'refused'];
+const TEAM_STATUSES = ['working', 'paused'], VERDICTS = ['positive', 'negative'];
+export const PETITION_KINDS = ['contract', 'rpc', 'funds', 'platform', 'other'];
+const PETITION_STATES = ['waiting', 'granted', 'refused'];
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isTime = (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v));
 const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isNumberOrNull = (v) => v === null || (typeof v === 'number' && Number.isFinite(v));
 const isText = (v) => typeof v === 'string';
+const isShort = (v, max) => isText(v) && v.length <= max;
+
+/** A team's own view (its desk/view.json) as the state holds it: the fields of a position, and the sizes it is cut to. */
+export const VIEW_SHAPE = Object.freeze({ summary: 300, positions: 12, watching: 5, text: 160, positionFields: Object.freeze(['chain', 'protocol', 'what', 'note']) });
+const isView = (v) => isObject(v) && isTime(v.updatedAt) && isShort(v.summary, VIEW_SHAPE.summary)
+  && Array.isArray(v.positions) && v.positions.length <= VIEW_SHAPE.positions && v.positions.every((p) => isObject(p) && VIEW_SHAPE.positionFields.every((f) => isShort(p[f], VIEW_SHAPE.text)))
+  && Array.isArray(v.watching) && v.watching.length <= VIEW_SHAPE.watching && v.watching.every((w) => isShort(w, VIEW_SHAPE.text));
 
 /** Everything wrong with a state, one sentence each. An empty list is a valid state. */
-export function validateState(s) {
+export function validateState(s, facts) {
   const bad = [], need = (ok, what) => { if (!ok) bad.push(what); return ok; };
   if (!need(isObject(s), 'the state is not an object')) return bad;
   need(s.version === 1, 'version must be 1');
@@ -53,14 +52,15 @@ export function validateState(s) {
     const w = `teams.${id}`;
     if (!need(isObject(t), `${w} is not an object`)) continue;
     need(isText(t.name), `${w}.name must be a text`);
-    need(island(t.island)?.kind === 'team', `${w}.island must be a team island`);
+    need(islandOf(facts, t.island)?.kind === 'team', `${w}.island must be a team island`);
     need(TEAM_STATUSES.includes(t.status), `${w}.status must be working or paused`);
-    need(t.wallet === null || (isText(t.wallet) && /^0x[0-9a-fA-F]{40}$/.test(t.wallet)), `${w}.wallet must be an address or null`);
-    need(isNumberOrNull(t.value), `${w}.value must be a number or null`);
     period(t.day, 'date', `${w}.day`);
     period(t.week, 'start', `${w}.week`);
     need(isObject(t.programs) && [true, false, null].includes(t.programs.running), `${w}.programs.running must be true, false or null`);
     need(isText(t.repository), `${w}.repository must be a path`);
+    need(t.note == null || isText(t.note), `${w}.note must be a text or null`);
+    need(t.view == null || isView(t.view), `${w}.view must be null or { updatedAt, summary, positions, watching } within its sizes`);
+    need(t.allowance == null || (isObject(t.allowance) && isDate(t.allowance.day) && isNumberOrNull(t.allowance.spentUsd) && isNumberOrNull(t.allowance.capUsd)), `${w}.allowance must be null or { day, spentUsd, capUsd }`);
     if (need(Array.isArray(t.recaps), `${w}.recaps must be a list`)) {
       for (const [k, r] of t.recaps.entries()) need(isObject(r) && isDate(r.day) && isText(r.did) && isText(r.discussed) && isText(r.plan), `${w}.recaps[${k}] must have day, did, discussed and plan`);
     }
@@ -70,17 +70,21 @@ export function validateState(s) {
   need(isObject(s.agents), 'agents must be an object');
   const place = (p, where) => {
     if (!need(isObject(p), `${where} is missing`)) return;
-    if (!need(ISLAND_IDS.includes(p.island), `${where}.island is not an island of the land`)) return;
-    need(spotNames(p.island).includes(p.spot), `${where}.spot is not a spot of that island (${spotNames(p.island).join(', ')})`);
+    const names = spotNames(islandOf(facts, p.island));
+    if (!need(names.length > 0, `${where}.island is not an island of the land`)) return;
+    need(names.includes(p.spot), `${where}.spot is not a spot of that island (${names.join(', ')})`);
   };
   for (const [id, a] of Object.entries(agents)) {
     const w = `agents.${id}`;
     if (!need(isObject(a), `${w} is not an object`)) continue;
+    need(id !== facts.king.id, `${w}: "${facts.king.id}" names the king, not an agent`);
     need(Boolean(teams[a.team]), `${w}.team is not a team`);
-    need(ROLES.includes(a.role), `${w}.role must be quant or asset-manager`);
+    need(Boolean(facts.roles[a.role]), `${w}.role must be one of: ${Object.keys(facts.roles).join(', ')}`);
     need(a.name === null || isText(a.name), `${w}.name must be a text or null`);
     need(isText(a.sprite) && /^[a-z0-9.-]+$/i.test(a.sprite), `${w}.sprite must name a character sheet`);
     need(a.session === null || isText(a.session), `${w}.session must be a session id or null`);
+    const act = a.activity;
+    need(act == null || (isObject(act) && (act.tool === null || isText(act.tool)) && (act.text === null || isText(act.text)) && isTime(act.at)), `${w}.activity must be null or { tool, text, at }`);
     const at = a.where;
     if (!need(isObject(at), `${w}.where is missing`)) continue;
     if (at.kind === 'at') place(at, `${w}.where`);
@@ -91,7 +95,7 @@ export function validateState(s) {
     } else need(false, `${w}.where.kind must be at or travelling`);
   }
 
-  const speaker = (who) => who === 'king' || Boolean(agents[who]);
+  const speaker = (who) => who === facts.king.id || Boolean(agents[who]);
   if (need(isObject(s.tavern), 'tavern is missing')) {
     const t = s.tavern;
     need(Array.isArray(t.table) && t.table.every(speaker), 'tavern.table must list agents, and the king if he sits');
@@ -109,7 +113,7 @@ export function validateState(s) {
       if (!need(isObject(p), `${w} is not an object`)) continue;
       need(isText(p.id) && p.id.length > 0 && !seen.has(p.id), `${w}.id must be a text of its own`); seen.add(p.id);
       need(Boolean(teams[p.team]), `${w}.team is not a team`);
-      need(PETITION_KINDS.includes(p.kind), `${w}.kind must be contract, rpc, funds or other`);
+      need(PETITION_KINDS.includes(p.kind), `${w}.kind must be one of: ${PETITION_KINDS.join(', ')}`);
       need(isText(p.text), `${w}.text must be a text`);
       need(isTime(p.time), `${w}.time must be a time`);
       need(p.kind === 'contract' ? isTime(p.usableAt) : p.usableAt == null || isTime(p.usableAt), `${w}.usableAt must be a time for a contract`);
@@ -119,41 +123,40 @@ export function validateState(s) {
   if (need(Array.isArray(s.decrees), 'decrees must be a list')) {
     for (const [k, d] of s.decrees.entries()) need(isObject(d) && isText(d.id) && Boolean(teams[d.team]) && isText(d.text) && isTime(d.time) && (d.readAt == null || isTime(d.readAt)), `decrees[${k}] must have id, team, text, time and readAt`);
   }
-  if (s.postcards !== undefined && need(Array.isArray(s.postcards), 'postcards must be a list')) {
-    for (const [k, p] of s.postcards.entries()) need(isObject(p) && Boolean(agents[p.agent]) && ISLAND_IDS.includes(p.island) && isText(p.text) && isTime(p.time), `postcards[${k}] must have agent, island, text and time`);
+  if (need(Array.isArray(s.postcards), 'postcards must be a list')) {
+    for (const [k, p] of s.postcards.entries()) need(isObject(p) && Boolean(agents[p.agent]) && Boolean(islandOf(facts, p.island)) && isText(p.text) && isTime(p.time), `postcards[${k}] must have agent, island, text and time`);
   }
-  if (s.orders !== undefined) need(isObject(s.orders) && (s.orders.lastCarriedOut === null || isText(s.orders.lastCarriedOut)), 'orders.lastCarriedOut must be an order id or null');
+  need(isObject(s.orders) && (s.orders.lastCarriedOut === null || isText(s.orders.lastCarriedOut)), 'orders.lastCarriedOut must be an order id or null');
+  need(s.backoff == null || (isObject(s.backoff) && isTime(s.backoff.until) && isText(s.backoff.reason)), 'backoff must be null or { until, reason }');
+  need(s.launcher === undefined || isObject(s.launcher), 'launcher must be an object');
   return bad;
 }
 
-const today = (ms, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
-const mondayOf = (date) => { const d = new Date(`${date}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
-
 /**
- * The land before any agent exists: the two teams and their four agents, at rest in their houses, with every figure
- * unknown. Nothing in it is invented, so it is not marked as simulated.
+ * The land before any agent exists: the teams and agents the facts declare, at rest on their islands, with every
+ * figure unknown. Nothing in it is invented, so it is not marked as simulated.
  */
-export function emptyLand(nowMs = Date.now()) {
-  const tz = 'Europe/Lisbon', date = today(nowMs, tz);
-  const team = (name, islandId) => ({
-    name, island: islandId, status: 'working', wallet: null, value: null,
-    day: { date, return: null, benchmark: null, verdict: null },
-    week: { start: mondayOf(date), return: null, benchmark: null, verdict: null },
-    programs: { running: null }, repository: `/Users/jala/teams/${islandId === 'lend' ? 'lending' : islandId}`, recaps: [],
-  });
-  const agent = (teamId, role, sprite) => ({ team: teamId, role, name: null, sprite, session: null, where: { kind: 'at', island: teamId, spot: 'house' } });
+export function emptyLand(facts, nowMs = Date.now()) {
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: facts.clock.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(nowMs));
+  const teams = {}, agents = {};
+  for (const t of facts.teams) {
+    teams[t.id] = {
+      name: t.name, island: t.island, status: 'working',
+      day: { date, return: null, benchmark: null, verdict: null },
+      week: { start: mondayOf(date), return: null, benchmark: null, verdict: null },
+      programs: { running: null }, repository: t.repository, recaps: [],
+    };
+  }
+  for (const a of facts.agents) {
+    const home = islandOf(facts, teams[a.team].island);
+    agents[a.id] = { team: a.team, role: a.role, name: null, sprite: a.sprite, session: null, where: { kind: 'at', island: home.id, spot: spotFor(home, 'rest') } };
+  }
   return {
     version: 1,
     simulated: false,
     updatedAt: new Date(nowMs).toISOString(),
-    clock: { timezone: tz, dayClosesAt: '18:00', speed: 1, epoch: null },
-    teams: { amm: team('the AMM team', 'amm'), lend: team('the lending team', 'lend') },
-    agents: {
-      'amm-quant': agent('amm', 'quant', 'fable'),
-      'amm-manager': agent('amm', 'asset-manager', 'opus'),
-      'lend-quant': agent('lend', 'quant', 'sonnet'),
-      'lend-manager': agent('lend', 'asset-manager', 'haiku'),
-    },
+    clock: { ...facts.clock, speed: 1, epoch: null },
+    teams, agents,
     tavern: { table: [], topic: null, summons: null, conversation: [] },
     petitions: [],
     decrees: [],
@@ -161,23 +164,3 @@ export function emptyLand(nowMs = Date.now()) {
     orders: { lastCarriedOut: null, count: 0 },
   };
 }
-
-export async function readState(path = STATE_PATH) {
-  return JSON.parse(await readFile(path, 'utf8'));
-}
-
-let writes = 0;
-/** Write a JSON document whole: to a temporary file beside it, then a rename, which is atomic on one disk. */
-export async function writeJsonAtomic(path, value) {
-  const tmp = `${path}.${process.pid}.${++writes}.tmp`;
-  await writeFile(tmp, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-  await rename(tmp, path);
-}
-/** Write the state, refusing one that is not valid: the map trusts nothing else. */
-export async function writeState(state, path = STATE_PATH) {
-  const bad = validateState(state);
-  if (bad.length) throw new Error(`refusing to write an invalid state: ${bad.slice(0, 5).join('; ')}`);
-  await writeJsonAtomic(path, state);
-}
-
-export { TEAM_IDS };

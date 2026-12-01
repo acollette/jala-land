@@ -58,6 +58,9 @@ A line marked (default) was chosen by Claude because the owner had not spoken; t
 - 2026-11-30. (default) The signer pauses a team whose wallet is worth less than 75 % of what the owner put in, and
   the team asks the owner.
 - 2026-11-30. A team may do what it wants with its funds as long as it keeps to its mission.
+- 2026-12-01. Each team was funded with about $100 (USDC and a little ETH on Base), not $200.
+- 2026-12-01. Every team's book starts with the basic contracts of setup/book.json, accepted by the owner at once:
+  Uniswap, Aero's swap router, Aave v3 and Across on Base, and Across on Arbitrum.
 
 ## The day and its rewards
 
@@ -79,6 +82,21 @@ A line marked (default) was chosen by Claude because the owner had not spoken; t
   the map, with the requests waiting for the owner.
 - 2026-11-30. The owner is kept out of the loop as much as possible. A team asks only when it needs him: a platform
   that needs his hand, a dedicated RPC, funds.
+- 2026-11-30. Each team has a desk page in the map, opened from its island: the king's figures (value, positions,
+  transactions, against the benchmark) from the judge and the signer, and beside them the team's own account of its
+  book from a file on its desk. The desks' original front-ends are not brought back: nothing the agents write runs in
+  the owner's browser.
+- 2026-11-30. The wallets are funded only once the judge runs, since the judge is what pauses a team under 75 %.
+- 2026-11-30. The owner's rules of modular and simple code hold in the teams' repositories too, given by decree.
+
+## The code
+
+- 2026-11-30. "All work we do here, the architecture and codebase should be as modular and simple/efficient as
+  possible", as in the owner's other repositories: one part behind one interface, a fact written once, rules attached
+  to a kind and never to a name, and a review for modularity and simplification before a change is called done
+  (CLAUDE.md, rules 6 to 10).
+- 2026-12-01. The teams' programs run all the time between sessions, inside the same sandbox as the agents, started
+  by the launcher from the team's own repository.
 
 ## Claude
 

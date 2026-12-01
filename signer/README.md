@@ -20,7 +20,7 @@ Before the simulation, the signer looks at who is called (`policy.checkCall`).
   only to a contract of the book, the team's own address or the owner's address.
 - Plain value goes only to a contract of the book, the team's own address or the owner's address.
 - A paused team is refused everything.
-- Only the chains named in the configuration are served.
+- Only the chains of the land that `rpc.json` gives an address are served.
 
 After the simulation, the signer looks at every movement of value the call would cause (`policy.checkTrace`). The
 movements are the ERC-20, ERC-721 and ERC-1155 transfer logs and, because the simulation is asked to trace them, every
@@ -66,8 +66,9 @@ and may read a team's address and book, but does not send as a team.
 | `POST /v1/owner/resume` | owner | `{ team }` | `{ paused: false }` |
 | `POST /v1/owner/withdraw` | owner | `{ team, chain, amount, token? }` | `{ hash, block }` once mined |
 | `GET /v1/owner/journal?team=&limit=` | owner | | `{ lines }` |
+| `GET /v1/owner/address` | owner | | `{ owner }`: the owner's address of the configuration |
 
-`chain` is a chain id or the name the configuration gives the chain. Without `token`, a withdrawal is of native value.
+`chain` is a chain id or the chain's name in the land's facts. Without `token`, a withdrawal is of native value.
 
 | Status | Meaning |
 | --- | --- |
@@ -89,39 +90,58 @@ await runPlan(send, plan, until);
 `send` resolves with the hash of a mined transaction, throws `SignerRefused` with the signer's reason, and throws
 `SignerFailed` (with the hash, if any) for everything else.
 
+## Where it reads what it is told
+
+The signer reads three things, each kept where it belongs, so that no team and no chain is written twice:
+
+- **The land's facts** (`<land>/facts.json`, the land being `/Users/Shared/jala-land/land` unless `--land <dir>`
+  says otherwise): the teams it serves are the land's `teams`, and the chains are the land's `chains` (id and name).
+- **The RPC addresses** (`~/.jala-land-owner/rpc.json`, shared with the judge): `{ "<chain name>": "<url>" }`. A
+  chain of the land with no address there is not served; a name the land does not know stops the start. Every node
+  must offer `eth_simulateV1` with `traceTransfers`; the signer says at its start which chains are ready and refuses
+  every call on the others. `setup/rpc.example.json` holds free public nodes that passed that test on 2026-11-30.
+- **Its own configuration** (`~/.jala-land-owner/signer/config.json`, from `config.example.json`): `port`, `owner`
+  (the owner's address, where withdrawals go), `passphrase` (`{ "from": "keychain" }`, or
+  `{ "from": "file", "path": "…" }`) and `receiptTimeoutSec`.
+
+`--owner-dir <dir>` replaces `~/.jala-land-owner`, for trials.
+
 ## How the owner sets it up
 
 These are instructions for the owner, under his own account. Nothing here has been done for him.
 
-1. Copy `config.example.json` to a directory of his own outside any repository, and fill it in: his address as
-   `owner`, the three paths, and an RPC URL per chain. Every node must offer `eth_simulateV1` with `traceTransfers`;
-   the signer says at its start which chains are ready and refuses every call on the others.
-2. Write the token file named in the configuration, readable by him alone (`chmod 600`). It is
-   `{ "owner": "…", "teams": { "amm": "…", "lending": "…" } }`, each value from `openssl rand -hex 32`. The teams the
-   signer serves are the teams named in this file.
-3. Put one passphrase per team in his Keychain, of 16 characters or more:
-   `security add-generic-password -s jala-land-signer -a amm -w`, then the same with `-a lending`. Ending the command
-   with `-w` makes it ask for the passphrase, so that it appears neither in the shell's history nor in the list of
-   processes, which the `jala` account can read.
-4. Make the two keys: `pnpm newkey /path/to/config.json amm`, then the same with `lending`. Each prints the team's
-   address and nothing else. A key that exists is never replaced.
-5. Back up the key directory and the two passphrases, in two different places. The funds are lost if either is lost.
-6. Start it from his own session, so that the Keychain opens: `pnpm start /path/to/config.json`.
-7. Give each team its own token, and only its own, in the `jala` account, with the URL `http://127.0.0.1:9470`.
-8. Put the first contracts in each book with `POST /v1/owner/accept`. When using `curl`, pass the token with
-   `-H @file` and not on the command line, for the same reason as in step 3.
+1. After `setup/handoff.sh`, run `sh setup/signer.sh 0xHisOwnAddress` (without the address, it asks). It makes
+   `~/.jala-land-owner` (mode 700), copies `rpc.json` from the example if there is none, writes the configuration,
+   asks for each team's passphrase (16 characters or more) and puts it in his Keychain (service `jala-land-signer`,
+   account the team's id), makes each team's key with `newkey`, makes the tokens (`owner.token` and one per team,
+   each from `openssl rand -hex 32`), and puts each team's token, and only its own, into the `jala` account at
+   `/Users/Jala/.jala-land/signer/<team>.token` (that one step asks his password). It prints each team's address.
+   Run again, it replaces nothing that exists, except his address when he gives one.
+2. Back up `~/.jala-land-owner/signer/keys` and the passphrases, in two different places. The funds are lost if
+   either is lost.
+3. Start it from his own session, so that the Keychain opens: `cd signer && pnpm start`.
+4. Put the first contracts in each book with `POST /v1/owner/accept`. With `curl`, the token goes in through the
+   standard input and never on the command line, which the `jala` account can read in the list of processes:
+   `{ printf 'Authorization: Bearer '; cat ~/.jala-land-owner/signer/tokens/owner.token; } | curl -H @- …`.
+
+The launcher reads each team's token for each session and gives it, with the signer's address, in the session's
+environment (`JALA_SIGNER_URL`, `JALA_SIGNER_BEARER`); see launcher/README.md.
 
 On a machine without a Keychain, `"passphrase": { "from": "file", "path": "…" }` reads one passphrase for all teams
 from a file readable by its owner alone. This is weaker: the passphrase then lies beside the keys.
 
 ## The files
 
+All under `~/.jala-land-owner/signer/`, readable by the owner alone.
+
 | File | What it holds |
 | --- | --- |
-| `<keyDir>/<team>.key.json` | The team's key, sealed with scrypt and AES-256-GCM under the passphrase, mode 0600. The address is in clear. |
-| `<stateDir>/<team>.book.json` | The team's book, replaced atomically. |
-| `<stateDir>/<team>.paused.json` | Present while the team is paused. If it cannot be read, the team counts as paused. |
-| `<stateDir>/<team>.journal.jsonl` | One line per request. It never holds a key or a token. |
+| `config.json` | The signer's own configuration (above). |
+| `keys/<team>.key.json` | The team's key, sealed with scrypt and AES-256-GCM under the passphrase, mode 0600. The address is in clear. |
+| `tokens/owner.token`, `tokens/<team>.token` | One token per file, mode 0600. |
+| `state/<team>.book.json` | The team's book, replaced atomically. |
+| `state/<team>.paused.json` | Present while the team is paused. If it cannot be read, the team counts as paused. |
+| `state/<team>.journal.jsonl` | One line per request. It never holds a key or a token. |
 
 ## What it does not protect against
 
@@ -137,7 +157,7 @@ from a file readable by its owner alone. This is weaker: the passphrase then lie
   agent that was misled can propose an attacker's contract with a plausible reason.
 - **The gap between the simulation and the block.** The state can move in between, and a contract can behave
   differently when it is really called. Transactions go to the public mempool, with no protection from front-running.
-- **A lying node.** The simulation, the code of an address and the chain id all come from the configured RPC.
+- **A lying node.** The simulation, the code of an address and the chain id all come from the node of `rpc.json`.
 - **Gas.** Every allowed transaction pays gas, and there is no limit on how many a team sends or on what they cost.
 - **The 75 % stop.** The signer does not value wallets. Another program must call `pause`; until it does, nothing stops.
 - **Hyperliquid orders.** They are signed messages and not on-chain transactions; the signer does not handle them yet.

@@ -1,0 +1,30 @@
+{
+  "name": "@jala/judge",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Values each team's wallet from the chain, every hour, and says whether each day beat the team's benchmark.",
+  "type": "module",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm test",
+    "start": "tsx src/main.ts run",
+    "once": "tsx src/main.ts once",
+    "status": "tsx src/main.ts status"
+  },
+  "dependencies": {
+    "@mm/chain": "workspace:*",
+    "@mm/registry": "workspace:*",
+    "viem": "2.56.8"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.4",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "5.0.1"
+  },
+  "packageManager": "pnpm@11.25.0+sha512.5cde925b4f075f725eb71fbae18a42ffe784524789f19b61c731cb8721ec28aaee160e01a8d5af4fedb2a42cdbf300efe23db356b0d4a17b4d63e11f8ab7c956"
+}

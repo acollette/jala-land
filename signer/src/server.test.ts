@@ -79,10 +79,15 @@ describe('who may ask', () => {
       expect(r.json).toEqual({ error: 'only the owner may do this' });
     }
     expect((await ask('GET', '/v1/owner/journal?team=lending', AMM)).status).toBe(403);
+    expect((await ask('GET', '/v1/owner/address', AMM)).status).toBe(403);
     expect(l.world.asked).toEqual([]);
     expect(l.service.book('amm').entries).toHaveLength(1);
     // Its own team is served.
     expect((await send(LENDING, 'lending')).status).toBe(200);
+  });
+
+  it('tells the owner his own address, as the configuration gives it', async () => {
+    expect(await ask('GET', '/v1/owner/address', tokens.owner)).toMatchObject({ status: 200, json: { owner: OWNER } });
   });
 
   it('lets the owner read a team\'s address and book, and not send as the team', async () => {

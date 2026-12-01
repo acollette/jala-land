@@ -1,0 +1,9 @@
+# The judge and the two packages of the frozen copy it runs (seeds/frozen, made by seeds/copy.sh from mm-new), so that
+# their own imports (viem, @mm/registry) resolve. The frozen copy's other files are pure and imported by path.
+packages:
+  - "."
+  - "../seeds/frozen/packages/registry"
+  - "../seeds/frozen/packages/chain"
+# Lifecycle scripts stay off (.npmrc); esbuild works from its platform package without its install script.
+allowBuilds:
+  esbuild: false

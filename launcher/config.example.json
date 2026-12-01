@@ -1,0 +1,91 @@
+{
+  "home": "/Users/Jala",
+  "path": "/Users/Jala/.local/bin:/Users/Jala/.local/node/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+  "claude": "claude",
+  "landDir": "/Users/Shared/jala-land/land",
+  "privateDir": "/Users/Jala/.jala-land",
+  "tickSeconds": 5,
+  "sessionsAtOnce": 2,
+  "activityWriteMs": 1000,
+  "dailyCapUsd": 15,
+  "models": ["haiku", "sonnet", "opus", "fable"],
+  "efforts": ["low", "medium", "high"],
+  "defaultModel": "sonnet",
+  "defaultEffort": "medium",
+  "sessions": {
+    "work": {
+      "capUsd": 2.5,
+      "minutes": 30
+    },
+    "close": {
+      "capUsd": 1,
+      "minutes": 15
+    },
+    "talk": {
+      "capUsd": 0.4,
+      "minutes": 5,
+      "model": "haiku",
+      "effort": "low"
+    },
+    "postcard": {
+      "capUsd": 0.2,
+      "minutes": 3,
+      "model": "haiku",
+      "effort": "low"
+    }
+  },
+  "verdictWaitMinutes": 10,
+  "backoffMinutes": 60,
+  "sessionEnv": {},
+  "signerUrl": "http://127.0.0.1:9470",
+  "wall": {
+    "closed": [5441, 9151, 9161, 5175, 5176, 55432],
+    "open": [9470, 5541, 5542, 4100],
+    "selfTestPort": 30470
+  },
+  "settings": {
+    "allow": ["Edit(*)", "Write(*)", "Bash", "WebFetch", "WebSearch"],
+    "sandbox": {
+      "enabled": true,
+      "allowUnsandboxedCommands": false
+    },
+    "allowedDomains": [
+      "registry.npmjs.org",
+      "github.com",
+      "raw.githubusercontent.com",
+      "api.hyperliquid.xyz",
+      "app.across.to",
+      "api.merkl.xyz",
+      "api.geckoterminal.com",
+      "home.treasury.gov",
+      "mainnet.base.org",
+      "base-rpc.publicnode.com",
+      "ethereum-rpc.publicnode.com",
+      "arbitrum-one-rpc.publicnode.com",
+      "arb1.arbitrum.io",
+      "eth.drpc.org",
+      "rpc.mainnet.chain.robinhood.com",
+      "docs.aave.com",
+      "docs.morpho.org",
+      "docs.uniswap.org"
+    ]
+  },
+  "program": {
+    "script": "program",
+    "folder": "logs/program",
+    "logBytes": 1000000,
+    "retrySeconds": {
+      "first": 5,
+      "max": 600
+    },
+    "srt": null
+  },
+  "doctor": {
+    "model": "haiku",
+    "effort": "low",
+    "capUsd": 0.2,
+    "minutes": 3,
+    "domain": "registry.npmjs.org",
+    "loopbackPort": 5541
+  }
+}

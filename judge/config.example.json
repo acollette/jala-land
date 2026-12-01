@@ -1,0 +1,4 @@
+{
+  "signer": { "url": "http://127.0.0.1:9470", "tokenFile": "/Users/OWNER/.jala-land-owner/signer/tokens/owner.token" },
+  "watchFrom": "2026-12-01T09:00:00Z"
+}

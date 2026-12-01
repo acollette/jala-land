@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "simulated": false,
+  "updatedAt": "2026-11-30T18:21:42.625Z",
+  "clock": {
+    "timezone": "Europe/Lisbon",
+    "dayClosesAt": "18:00",
+    "speed": 1,
+    "epoch": null
+  },
+  "teams": {
+    "amm": {
+      "name": "the AMM team",
+      "island": "amm",
+      "status": "working",
+      "wallet": null,
+      "value": null,
+      "day": {
+        "date": "2026-11-30",
+        "return": null,
+        "benchmark": null,
+        "verdict": null
+      },
+      "week": {
+        "start": "2026-11-30",
+        "return": null,
+        "benchmark": null,
+        "verdict": null
+      },
+      "programs": {
+        "running": null
+      },
+      "repository": "/Users/Jala/teams/amm",
+      "recaps": []
+    },
+    "lend": {
+      "name": "the lending team",
+      "island": "lend",
+      "status": "working",
+      "wallet": null,
+      "value": null,
+      "day": {
+        "date": "2026-11-30",
+        "return": null,
+        "benchmark": null,
+        "verdict": null
+      },
+      "week": {
+        "start": "2026-11-30",
+        "return": null,
+        "benchmark": null,
+        "verdict": null
+      },
+      "programs": {
+        "running": null
+      },
+      "repository": "/Users/Jala/teams/lending",
+      "recaps": []
+    }
+  },
+  "agents": {
+    "amm-quant": {
+      "team": "amm",
+      "role": "quant",
+      "name": null,
+      "sprite": "fable",
+      "session": null,
+      "where": {
+        "kind": "at",
+        "island": "amm",
+        "spot": "house"
+      }
+    },
+    "amm-manager": {
+      "team": "amm",
+      "role": "asset-manager",
+      "name": null,
+      "sprite": "opus",
+      "session": null,
+      "where": {
+        "kind": "at",
+        "island": "amm",
+        "spot": "house"
+      }
+    },
+    "lend-quant": {
+      "team": "lend",
+      "role": "quant",
+      "name": null,
+      "sprite": "sonnet",
+      "session": null,
+      "where": {
+        "kind": "at",
+        "island": "lend",
+        "spot": "house"
+      }
+    },
+    "lend-manager": {
+      "team": "lend",
+      "role": "asset-manager",
+      "name": null,
+      "sprite": "haiku",
+      "session": null,
+      "where": {
+        "kind": "at",
+        "island": "lend",
+        "spot": "house"
+      }
+    }
+  },
+  "tavern": {
+    "table": [],
+    "topic": null,
+    "summons": null,
+    "conversation": []
+  },
+  "petitions": [],
+  "decrees": [],
+  "postcards": [],
+  "orders": {
+    "lastCarriedOut": null,
+    "count": 0
+  }
+}

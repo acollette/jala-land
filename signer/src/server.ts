@@ -140,6 +140,7 @@ export function signerServer(o: ServerOptions): Server {
 
     if (scope === OWNER) {
       if (who !== OWNER) return new Reply(403, { error: 'only the owner may do this' });
+      if (asked === 'GET address') return new Reply(200, { owner: service.owner });
       if (asked === 'GET journal') {
         const n = Number(url.searchParams.get('limit') ?? '200');
         if (!Number.isInteger(n) || n < 1 || n > 10_000) throw new Bad('"limit" must be between 1 and 10000');

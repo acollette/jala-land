@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jala Land</title>
+<style>
+  @font-face { font-family: Departure; src: url(assets/fonts/DepartureMono-Regular.woff2) format('woff2'); }
+  @font-face { font-family: PressStart; src: url(assets/fonts/PressStart2P-Regular.woff2) format('woff2'); }
+  html, body { margin: 0; height: 100%; background: #0d1b2a; color: #e8dcc0; font-family: Departure, ui-monospace, monospace; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; cursor: grab; image-rendering: pixelated; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  [hidden] { display: none !important; }
+
+  #bar { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; }
+  #bar h1 { font: 12px PressStart, monospace; margin: 0 12px 0 0; color: #f3d98b; letter-spacing: 1px; }
+  .chip { font-size: 13px; color: #e8dcc0; background: #1b2f45; border: 2px solid #3d5a7a; padding: 6px 10px; }
+  .chip.gold { background: #f3d98b; color: #1b2230; border-color: #f3d98b; }
+  .chip.off { color: #8fa6bd; }
+  .chip.bad { background: #5a2330; border-color: #c96a6a; color: #ffd9d0; }
+  #note { position: fixed; bottom: 12px; left: 12px; max-width: 560px; font-size: 13px; line-height: 1.45; background: #101d2dcc; border: 2px solid #3d5a7a; padding: 8px 12px; pointer-events: none; }
+  #note b { color: #f3d98b; font-weight: normal; }
+  #note i { color: #8fa6bd; font-style: normal; }
+  #hint { position: fixed; bottom: 12px; right: 12px; font-size: 12px; color: #8fa6bd; pointer-events: none; }
+  #toast { position: fixed; top: 54px; left: 12px; max-width: 560px; font-size: 13px; background: #f3d98b; color: #1b2230; border: 2px solid #f3d98b; padding: 6px 10px; }
+  #toast.failed { background: #5a2330; border-color: #c96a6a; color: #ffd9d0; }
+
+  button { font: 13px Departure, monospace; color: #e8dcc0; background: #1b2f45; border: 2px solid #3d5a7a; padding: 6px 10px; cursor: pointer; }
+  button:hover { border-color: #f3d98b; }
+  button:active { background: #f3d98b; color: #1b2230; border-color: #f3d98b; }
+  input[type=text], textarea { font: 13px Departure, monospace; color: #e8dcc0; background: #0d1b2a; border: 2px solid #3d5a7a; padding: 6px 8px; width: 100%; box-sizing: border-box; resize: vertical; }
+  input[type=text]:focus, textarea:focus { outline: none; border-color: #f3d98b; }
+  ::placeholder { color: #6f879e; }
+
+  #panel { position: fixed; top: 12px; right: 12px; bottom: 12px; width: 400px; max-width: calc(100vw - 24px); box-sizing: border-box; background: #101d2df2; border: 2px solid #3d5a7a; display: flex; flex-direction: column; font-size: 13px; line-height: 1.45; }
+  #panel-close { position: absolute; top: 8px; right: 8px; padding: 2px 8px; }
+  #panel-body { overflow-y: auto; padding: 12px 14px 16px; overscroll-behavior: contain; }
+  #panel h2, #desk h2 { font: 12px PressStart, monospace; color: #1b2230; background: #f3d98b; display: inline-block; padding: 6px 8px 4px; margin: 0 40px 6px 0; letter-spacing: 1px; }
+  #panel h3, #desk h3 { font: 10px PressStart, monospace; color: #f3d98b; margin: 18px 0 8px; letter-spacing: 1px; }
+  #panel h4, #desk h4 { font: inherit; color: #f3d98b; margin: 0 0 4px; }
+  #panel p, #desk p { margin: 0 0 6px; }
+  #panel .sub, #desk .sub { color: #e8dcc0; }
+  #panel b, #desk b { color: #f3d98b; font-weight: normal; }
+  #panel small, #desk small, .quiet { color: #8fa6bd; }
+  .tag { display: inline-block; border: 1px solid #3d5a7a; padding: 0 6px; color: #e8dcc0; }
+  .tag.sim { border-color: #f3d98b; color: #f3d98b; }
+  .tag.paused { border-color: #c96a6a; color: #ffb3a6; }
+  .ahead { color: #9fe08a; } .behind { color: #f0a58c; } .unknown { color: #c9d3dc; } .waiting { color: #f3d98b; }
+  .tag.ahead { border-color: #9fe08a; } .tag.behind { border-color: #f0a58c; }
+  .figures { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+  .figures th { text-align: left; font-weight: normal; color: #8fa6bd; padding: 2px 6px 4px 0; }
+  .figures td { padding: 4px 6px 4px 0; border-top: 1px solid #25405c; vertical-align: top; }
+  .figures td:nth-child(2), .figures td:nth-child(3) { white-space: nowrap; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+  dt { color: #8fa6bd; } dd { margin: 0; overflow-wrap: anywhere; }
+  .mono { font-size: 12px; }
+  .agent, .petition, .box, .recap { border: 1px solid #25405c; padding: 8px 10px; margin-bottom: 8px; }
+  .petition.waiting { border-color: #f3d98b; color: inherit; }
+  .doing { color: #9fe08a; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+  .row.between { justify-content: space-between; margin-top: 0; }
+  .row input[type=text] { flex: 1; width: auto; min-width: 0; }
+  label { cursor: pointer; }
+  .talk { max-height: 46vh; overflow-y: auto; border: 1px solid #25405c; padding: 8px 10px; margin-bottom: 8px; }
+  #panel .line.king b { color: #1b2230; background: #f3d98b; padding: 0 4px; }
+  .decree, .order { border-left: 2px solid #3d5a7a; padding-left: 8px; margin-top: 6px !important; }
+
+  /* A team's desk page, over the map. */
+  #desk { position: fixed; inset: 0; z-index: 10; background: #0d1b2acc; display: flex; justify-content: center; align-items: flex-start; padding: 24px 12px; box-sizing: border-box; }
+  #desk-sheet { position: relative; width: 780px; max-width: 100%; min-width: 0; max-height: 100%; display: flex; flex-direction: column; box-sizing: border-box; background: #101d2d; border: 2px solid #f3d98b; box-shadow: 6px 6px 0 #05101c; font-size: 13px; line-height: 1.45; }
+  #desk-close { position: absolute; top: 8px; right: 8px; padding: 2px 8px; }
+  #desk-body { overflow-y: auto; overflow-x: hidden; padding: 14px 18px 22px; overscroll-behavior: contain; }
+  #desk table { max-width: 100%; }
+  #desk .mono { overflow-wrap: anywhere; }
+  #desk h3 { font-size: 11px; margin-top: 24px; padding-bottom: 6px; border-bottom: 2px solid #25405c; }
+  #desk h4 { margin: 16px 0 6px; }
+  #desk a { color: #9fd8f0; }
+  #desk ul { margin: 0; padding-left: 18px; }
+  .notice { border: 2px dashed #f3d98b; padding: 8px 10px; color: #f3d98b; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; }
+  .stat { border: 2px solid #25405c; padding: 8px 10px; }
+  #desk .stat small { display: block; }
+  #desk .stat b { font: 14px PressStart, monospace; color: #e8dcc0; display: block; margin-top: 4px; }
+  #desk .stat b.ahead { color: #9fe08a; } #desk .stat b.behind { color: #f0a58c; }
+  .problems { color: #f0a58c; }
+  .chart { margin: 0 0 6px; }
+  .plot { display: grid; grid-template-columns: auto 1fr; gap: 2px 6px; }
+  .axis { display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: 11px; color: #8fa6bd; }
+  .dates { display: flex; justify-content: space-between; font-size: 11px; color: #8fa6bd; }
+  .chart svg { display: block; width: 100%; height: 170px; background: #0d1b2a; border: 1px solid #25405c; box-sizing: border-box; touch-action: pan-y; }
+  .chart svg .value { fill: none; stroke: #f3d98b; stroke-width: 2; stroke-linejoin: round; }
+  .chart svg .funded { stroke: #8fa6bd; stroke-width: 2; stroke-dasharray: 6 4; }
+  .chart svg .cursor { stroke: #e8dcc0; stroke-width: 1; }
+  .chart figcaption { margin-top: 6px; color: #e8dcc0; }
+  .key { display: inline-block; width: 16px; border-top: 2px solid #f3d98b; vertical-align: middle; margin: 0 2px 0 8px; }
+  .key:first-child { margin-left: 0; }
+  .key.funded { border-top: 2px dashed #8fa6bd; }
+  #desk .positions td { white-space: normal; }
+  .sends { list-style: none; padding: 0 !important; }
+  .sends li { border-top: 1px solid #25405c; padding: 5px 0; overflow-wrap: anywhere; }
+  .said { border-left: 2px solid #f3d98b; padding-left: 8px; }
+  .meter { height: 10px; border: 2px solid #3d5a7a; background: #0d1b2a; margin: 4px 0 8px; max-width: 320px; }
+  .meter span { display: block; height: 100%; background: #f3d98b; }
+
+  /* A phone: the panel becomes a sheet at the bottom, and the note makes room for it. */
+  @media (max-width: 720px) {
+    #bar { top: 8px; left: 8px; right: 8px; gap: 6px; }
+    #bar h1 { font-size: 10px; width: 100%; }
+    .chip { font-size: 11px; padding: 4px 6px; }
+    #hint { display: none; }
+    #note { left: 8px; right: 8px; bottom: 8px; max-width: none; font-size: 12px; }
+    #toast { top: auto; bottom: 8px; left: 8px; right: 8px; z-index: 3; }
+    #panel { top: auto; left: 0; right: 0; bottom: 0; width: 100vw; max-width: 100vw; height: 62dvh; border-width: 2px 0 0; }
+    .talk { max-height: 26vh; }
+    #desk { padding: 0; }
+    #desk-sheet { width: 100vw; height: 100dvh; max-height: none; border-width: 0; box-shadow: none; }
+    #desk-body { padding: 12px 12px 24px; }
+    .stats { gap: 6px; }
+    .stat { padding: 6px; }
+    #desk .stat b { font-size: 11px; }
+    .chart svg { height: 130px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="bar">
+  <h1>JALA LAND</h1>
+  <span class="chip gold" id="clock">–</span>
+  <span class="chip" id="phase">–</span>
+  <span class="chip gold" id="sim" hidden>SIMULATED</span>
+  <span class="chip off" id="sessions">at work: –</span>
+  <span class="chip bad" id="state-problem" hidden></span>
+</div>
+<div id="toast" hidden></div>
+<div id="note">Waiting for the state of the land.</div>
+<div id="hint">drag to move · wheel to zoom · click an island, or its works for the desk</div>
+<aside id="panel" hidden>
+  <button id="panel-close" aria-label="Close">×</button>
+  <div id="panel-body"></div>
+</aside>
+<div id="desk" hidden role="dialog" aria-modal="true" aria-label="A team's desk">
+  <div id="desk-sheet">
+    <button id="desk-close" aria-label="Close">×</button>
+    <div id="desk-body"></div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

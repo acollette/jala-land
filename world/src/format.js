@@ -1,6 +1,6 @@
 // How the land's figures and people are written. An unknown figure is "–", never zero.
 
-import { island } from './geo.js';
+import { island, teamFact, roleLabel } from './geo.js';
 
 export const DASH = '–';
 
@@ -11,45 +11,38 @@ export function pct(x) {
   return `${p < 0 ? '−' : '+'}${Math.abs(p).toFixed(digits)} %`;
 }
 export const usd = (x) => (x == null || !Number.isFinite(x) ? DASH : `$${x.toFixed(2)}`);
-export const shortAddress = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : DASH);
 
-const TEAM_WORD = { amm: 'AMM', lend: 'lending' };
-const ROLE_WORD = { quant: 'quant', 'asset-manager': 'manager' };
-/** What is written over an agent's head: its name when it has one, else its team and role. */
-export function agentLabel(agent) {
-  if (agent?.name) return agent.name;
-  return `${TEAM_WORD[agent.team] ?? agent.team} ${ROLE_WORD[agent.role] ?? agent.role}`;
-}
-export const speakerLabel = (who, agents) => (who === 'king' ? 'the king' : agents?.[who] ? agentLabel(agents[who]) : String(who));
+/** What is written over an agent's head: its name when it has one, else its team and role as the facts word them. */
+export const agentLabel = (agent) => agent.name ?? `${teamFact(agent.team)?.short ?? agent.team} ${roleLabel(agent.role)}`;
+/** Who sits or speaks at the tavern: an agent, or the king as the facts name him. */
+export const speakerLabel = (who, agents, king) => (who === king.id ? king.name : agents[who] ? agentLabel(agents[who]) : String(who));
 
 const titleCase = (s) => s.toLowerCase().replace(/(^|[\s'])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace("'S", "'s");
 export const islandName = (id) => { const i = island(id); return i ? titleCase(i.name).replace(/^The /, 'the ') : String(id); };
 
 /** Where an agent is, in words. */
 export function placeText(where, agents) {
-  if (!where) return DASH;
   if (where.kind === 'travelling') {
-    const others = (where.with ?? []).map((id) => speakerLabel(id, agents));
+    const others = (where.with ?? []).map((id) => (agents[id] ? agentLabel(agents[id]) : id));
     return `sailing from ${islandName(where.from.island)} to ${islandName(where.to.island)}${others.length ? ` with ${others.join(' and ')}` : ''}`;
   }
-  return where.spot ? `at the ${where.spot}, ${islandName(where.island)}` : `on ${islandName(where.island)}`;
+  return `at the ${where.spot}, ${islandName(where.island)}`;
 }
 
 /** The mark of a day or a week against its benchmark: 'ahead', 'behind' or 'unknown'. A verdict, once given, rules. */
 export function standing(period) {
-  if (!period) return 'unknown';
   if (period.verdict === 'positive') return 'ahead';
   if (period.verdict === 'negative') return 'behind';
   if (period.return == null || period.benchmark == null) return 'unknown';
   return period.return > period.benchmark ? 'ahead' : 'behind';
 }
 
-/** The lines of a team's plaque under its island's name. */
-export function plaqueLines(team) {
+/** The lines of a team's plaque under its island's name: the value is the judge's (`judged`, its entry in judge.json, or null). */
+export function plaqueLines(team, judged) {
   return [
-    { text: `value ${usd(team.value)}`, mark: 'plain' },
-    { text: `day ${pct(team.day?.return)}  ·  benchmark ${pct(team.day?.benchmark)}`, mark: standing(team.day) },
-    { text: `week ${pct(team.week?.return)}  ·  benchmark ${pct(team.week?.benchmark)}`, mark: standing(team.week) },
+    { text: `value ${usd(judged?.value ?? null)}`, mark: 'plain' },
+    { text: `day ${pct(team.day.return)}  ·  benchmark ${pct(team.day.benchmark)}`, mark: standing(team.day) },
+    { text: `week ${pct(team.week.return)}  ·  benchmark ${pct(team.week.benchmark)}`, mark: standing(team.week) },
   ];
 }
 
@@ -69,6 +62,19 @@ export function sessionLine(session, max = 34) {
 
 /** The sessions that are live, by session id. A session is live when claude-ville lists it and saw it move lately. */
 export const LIVE_WINDOW_MS = 120000;
+
+/**
+ * What an agent's session is doing now, or null. The land says it itself when its writer follows the sessions: the
+ * agent's `activity` in the state ({ tool, text, at }, `at` in the land's time), taken when it is recent. Otherwise
+ * (a state without it, or one that says nothing now) it is what claude-ville observed of the agent's session, if anything.
+ */
+export function workOf(agent, live, landNow) {
+  const a = agent?.activity, at = a ? Date.parse(a.at) : NaN;
+  if (Number.isFinite(at) && landNow - at <= LIVE_WINDOW_MS) return { lastTool: a.tool ?? null, lastToolInput: a.tool ? a.text ?? null : null, lastMessage: a.tool ? null : a.text ?? null };
+  return agent?.session ? live.get(agent.session) ?? null : null;
+}
+/** Does the land itself say what its agents are doing? Then an agent without activity is resting, whether or not claude-ville answers. */
+export const tellsActivity = (state) => Object.values(state?.agents ?? {}).some((a) => a.activity !== undefined);
 export function liveSessions(payload, now) {
   const live = new Map();
   if (!payload || payload.available === false || !Array.isArray(payload.sessions)) return live;

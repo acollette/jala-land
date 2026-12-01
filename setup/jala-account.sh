@@ -8,7 +8,6 @@ set -eu
 
 NODE=v22.16.0
 ARCH=arm64
-PNPM=11.25.0
 
 mkdir -p "$HOME/.local/bin" "$HOME/.local/opt" "$HOME/.jala-land"
 chmod 700 "$HOME/.jala-land"
@@ -32,12 +31,7 @@ if [ ! -x "$HOME/.local/node/bin/node" ]; then
 fi
 echo "node $(node --version)"
 
-if ! command -v pnpm >/dev/null 2>&1; then
-  echo "== pnpm $PNPM"
-  corepack enable --install-directory "$HOME/.local/bin"
-  corepack prepare "pnpm@$PNPM" --activate
-fi
-echo "pnpm $(pnpm --version)"
+# pnpm is installed by jala-install.sh, at the version the launcher names.
 
 if ! command -v claude >/dev/null 2>&1; then
   echo "== Claude Code (Anthropic's installer)"

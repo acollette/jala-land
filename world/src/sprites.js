@@ -10,7 +10,7 @@
 
 export const CELL = 92;
 export const DIRECTIONS = ['s', 'se', 'e', 'ne', 'n', 'nw', 'w', 'sw'];
-export const WALK_FRAMES = 6, IDLE_FRAMES = 4;
+const WALK_FRAMES = 6, IDLE_FRAMES = 4;
 
 /** Screen velocity (y down) to a direction index into DIRECTIONS, or null when still. */
 export function dirFromVelocity(vx, vy) {
@@ -26,8 +26,8 @@ export function charCell(anim, dir, frame) {
   return { sx: (((dir % 8) + 8) % 8) * CELL, sy: row * CELL, sw: CELL, sh: CELL };
 }
 
-export const SHIP_FRAMES = 10, ROLL_FRAMES = 5, ROLL_CENTRE = 2;
-export const SHIP_VIEWS = ['sw', 'se', 'nw', 'ne'];
+export const SHIP_FRAMES = 10;
+const ROLL_FRAMES = 5, ROLL_CENTRE = 2, SHIP_VIEWS = ['sw', 'se', 'nw', 'ne'];
 // Screen angle (y down) of travel along each tile diagonal.
 const VIEW_ANGLES = { se: Math.atan2(16, 32), sw: Math.atan2(16, -32), nw: Math.atan2(-16, -32), ne: Math.atan2(-16, 32) };
 const HYSTERESIS = (20 * Math.PI) / 180;

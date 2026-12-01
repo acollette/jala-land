@@ -1,0 +1,15 @@
+{
+  "name": "jala-land-launcher",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "start": "node src/main.mjs run",
+    "doctor": "node src/main.mjs doctor",
+    "status": "node src/main.mjs status",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sandbox-runtime": "0.0.83"
+  }
+}

@@ -36,10 +36,13 @@ export function find(book: Book, chainId: number, address: Address): Entry | und
   return book.entries.find((e) => same(e, chainId, address));
 }
 
+/** When a team's proposal becomes usable, unless the owner refuses it first. */
+export const usableAt = (e: Entry): number => e.proposedAt + BOOK_RULES.waitSec;
+
 export function stateOf(e: Entry, nowSec: number): EntryState {
   if (e.refusedAt !== undefined) return 'refused';
   if (e.by === 'owner') return 'allowed';
-  return nowSec >= e.proposedAt + BOOK_RULES.waitSec ? 'allowed' : 'waiting';
+  return nowSec >= usableAt(e) ? 'allowed' : 'waiting';
 }
 
 export function allowed(book: Book, chainId: number, address: Address, nowSec: number): boolean {
@@ -68,10 +71,3 @@ export function refuseEntry(book: Book, chainId: number, address: Address, nowSe
   return { entries: book.entries.map((e) => (same(e, chainId, address) ? { ...e, refusedAt: nowSec } : e)) };
 }
 
-/** What the owner has not yet seen pass: the team's proposals still waiting, soonest first. */
-export function waiting(book: Book, nowSec: number): (Entry & { usableAt: number })[] {
-  return book.entries
-    .filter((e) => stateOf(e, nowSec) === 'waiting')
-    .map((e) => ({ ...e, usableAt: e.proposedAt + BOOK_RULES.waitSec }))
-    .sort((a, b) => a.usableAt - b.usableAt);
-}

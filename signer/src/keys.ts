@@ -19,14 +19,16 @@ export interface Passphrase { of(team: string): Promise<string> }
 
 const MIN_PASSPHRASE_LENGTH = 16;
 
-function checked(passphrase: string): string {
+/** A passphrase as a file or the Keychain gives it: its one line, and long enough. */
+function checked(output: string): string {
+  const passphrase = output.replace(/\r?\n$/, '');
   if (passphrase.length < MIN_PASSPHRASE_LENGTH) throw new Error(`the passphrase is shorter than ${MIN_PASSPHRASE_LENGTH} characters`);
   return passphrase;
 }
 
 /** One file holding the passphrase of every team, for tests and for machines without a Keychain. */
 export function passphraseFile(path: string): Passphrase {
-  return { of: async () => checked(privateFile(path).replace(/\r?\n$/, '')) };
+  return { of: async () => checked(privateFile(path)) };
 }
 
 export const KEYCHAIN_SERVICE = 'jala-land-signer';
@@ -47,8 +49,7 @@ export function passphraseKeychain(run: Run = security): Passphrase {
   return {
     async of(team) {
       if (!isTeamId(team)) throw new Error('not a team id');
-      const out = await run('/usr/bin/security', ['find-generic-password', '-s', KEYCHAIN_SERVICE, '-a', team, '-w']);
-      return checked(out.replace(/\r?\n$/, ''));
+      return checked(await run('/usr/bin/security', ['find-generic-password', '-s', KEYCHAIN_SERVICE, '-a', team, '-w']));
     },
   };
 }

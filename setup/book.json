@@ -1,0 +1,14 @@
+{
+  "about": "The contracts the owner accepts at once into every team's book (setup/book.sh). Addresses from the desks' frozen registry (seeds/frozen/packages/registry/src), each seen with code on its chain 2026-12-01.",
+  "contracts": [
+    { "chain": "base", "address": "0x2626664c2603336E57B271c5C0b26F421741e481", "label": "Uniswap v3 SwapRouter02" },
+    { "chain": "base", "address": "0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1", "label": "Uniswap v3 position manager" },
+    { "chain": "base", "address": "0x6fF5693b99212Da76ad316178A184AB56D299b43", "label": "Uniswap Universal Router" },
+    { "chain": "base", "address": "0x7C5f5A4bBd8fD63184577525326123B519429bDc", "label": "Uniswap v4 position manager" },
+    { "chain": "base", "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3", "label": "Permit2 (Uniswap's approvals)" },
+    { "chain": "base", "address": "0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418", "label": "Aero swap router" },
+    { "chain": "base", "address": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5", "label": "Aave v3 pool" },
+    { "chain": "base", "address": "0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64", "label": "Across spoke pool (bridge)" },
+    { "chain": "arbitrum", "address": "0xe35e9842fceaCA96570B734083f4a58e8F7C5f2A", "label": "Across spoke pool (bridge)" }
+  ]
+}
