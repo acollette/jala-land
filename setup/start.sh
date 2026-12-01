@@ -23,7 +23,14 @@ run() {
 }
 
 run signer sh -c "cd '$ROOT/signer' && exec pnpm start"
-sleep 3
+# The judge reads the signer at once; it waits until the signer answers (any HTTP status), a minute at most.
+SIGNER_PORT="$(node -p "require('$HOME/.jala-land-owner/signer/config.json').port")"
+i=0
+until curl -s -o /dev/null "http://127.0.0.1:$SIGNER_PORT/"; do
+  i=$((i + 1))
+  if [ "$i" -ge 60 ]; then echo "[start] the signer does not answer after a minute; starting the rest anyway"; break; fi
+  sleep 1
+done
 run judge sh -c "cd '$ROOT/judge' && exec pnpm start"
 run map node "$ROOT/world/server.mjs" --land "$LAND"
 run launcher sudo -iu jala node "$LAUNCHER" run
