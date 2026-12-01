@@ -8,11 +8,11 @@ import { emptySummary, parseLine, take } from './stream.mjs';
 
 const KILL_GRACE_MS = 5000, STDERR_KEPT = 2000;
 
-/** The arguments of one session. */
-export function sessionArgs({ prompt, roleFile, model, effort, capUsd, settingsFile, sessionId, name }) {
+/** The arguments of one session: a new one under `sessionId`, or with `resume` that session again, which keeps its id. */
+export function sessionArgs({ prompt, roleFile, model, effort, capUsd, settingsFile, sessionId, name, resume = false }) {
   return [
     '-p', prompt, '--append-system-prompt-file', roleFile, '--model', model, '--effort', effort, '--max-budget-usd', String(capUsd),
-    '--output-format', 'stream-json', '--verbose', '--permission-mode', 'dontAsk', '--settings', settingsFile, '--session-id', sessionId, '--name', name,
+    '--output-format', 'stream-json', '--verbose', '--permission-mode', 'dontAsk', '--settings', settingsFile, resume ? '--resume' : '--session-id', sessionId, '--name', name,
   ];
 }
 

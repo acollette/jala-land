@@ -22,6 +22,8 @@ export function configProblems(c) {
   for (const key of ['home', 'path', 'claude', 'landDir', 'privateDir']) need(typeof c[key] === 'string' && c[key] !== '', `${key} must be a text`);
   for (const key of ['home', 'landDir', 'privateDir']) need(path.isAbsolute(String(c[key])), `${key} must be an absolute path`);
   for (const key of ['tickSeconds', 'sessionsAtOnce', 'activityWriteMs', 'dailyCapUsd', 'verdictWaitMinutes', 'backoffMinutes']) need(positive(c[key]), `${key} must be a number above 0`);
+  need(Number.isInteger(c.askRounds) && c.askRounds >= 0, 'askRounds must be a whole number, 0 or more');
+  need(isObject(c.wakes) && Number.isInteger(c.wakes.perDay) && c.wakes.perDay >= 0 && typeof c.wakes.gapMinutes === 'number' && c.wakes.gapMinutes >= 0, 'wakes must have perDay, a whole number, and gapMinutes, 0 or more');
   need(Array.isArray(c.models) && c.models.includes(c.defaultModel), 'defaultModel must be one of models');
   need(Array.isArray(c.efforts) && c.efforts.includes(c.defaultEffort), 'defaultEffort must be one of efforts');
   for (const [kind, k] of Object.entries(c.sessions ?? {})) {

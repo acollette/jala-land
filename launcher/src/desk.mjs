@@ -1,10 +1,11 @@
 // A team's repository as the launcher knows it on the disk: the folder desk/, as its README.md lays it out (the
-// launcher reads the wishes, the team's view, the recaps and the petitions there and writes the king's decrees), and the file that
-// describes each role. What the desk's files mean is desk-read.mjs.
+// launcher reads the wishes, the team's view, the recaps and the petitions there, takes away a question for a
+// teammate, its answer and the program's call for a wake once read, and writes the king's decrees), and the file
+// that describes each role. What the desk's files mean is desk-read.mjs.
 
-import { readFile, readdir, writeFile, mkdir, access } from 'node:fs/promises';
+import { readFile, readdir, writeFile, mkdir, access, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { parseWish, parseRecap, parseView, NO_WISH, decreeFile, decreePath } from './desk-read.mjs';
+import { parseWish, parseRecap, parseView, NO_WISH, decreeFile, decreePath, ASK_FILE, ANSWER_FILE, WAKE_FILE } from './desk-read.mjs';
 
 const MAX_FILE = 64 * 1024; // a desk file is a few lines; anything longer is cut, not trusted
 const read = async (file) => (await readFile(file, 'utf8')).slice(0, MAX_FILE);
@@ -23,6 +24,19 @@ export async function readDesk(repository) {
   for (const name of await list(path.join(desk, 'petitions'), /\.md$/)) petitions.push({ name, markdown: await read(path.join(desk, 'petitions', name)) });
   return { wish, view, recaps, petitions };
 }
+
+/** A file of the desk, as text or null, taken off it: it is read once. */
+async function take(repository, name) {
+  const file = path.join(repository, name), text = await read(file).catch(() => null);
+  if (text !== null) await rm(file, { force: true });
+  return text;
+}
+
+/** A question for a teammate and its answer (ask.json, answer.json), as text or null, taken off the desk. */
+export const takeAsk = async (repository) => ({ ask: await take(repository, ASK_FILE), answer: await take(repository, ANSWER_FILE) });
+
+/** The program's call for a wake (wake.json), as text or null, taken off the desk. */
+export const takeWake = (repository) => take(repository, WAKE_FILE);
 
 /** Put a decree on a team's desk, once (a decree already there is not rewritten). `when` is its time in words. */
 export async function writeDecree(repository, decree, when) {

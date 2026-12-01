@@ -32,15 +32,28 @@
       "minutes": 3,
       "model": "haiku",
       "effort": "low"
+    },
+    "answer": {
+      "capUsd": 0.8,
+      "minutes": 10
+    },
+    "wake": {
+      "capUsd": 1,
+      "minutes": 10
     }
+  },
+  "askRounds": 2,
+  "wakes": {
+    "perDay": 4,
+    "gapMinutes": 60
   },
   "verdictWaitMinutes": 10,
   "backoffMinutes": 60,
   "sessionEnv": {},
   "signerUrl": "http://127.0.0.1:9470",
   "wall": {
-    "closed": [5441, 9151, 9161, 5175, 5176, 55432],
-    "open": [9470, 5541, 5542, 4100],
+    "closed": [5441, 9151, 9161, 5175, 5176, 55432, 4100],
+    "open": [9470, 5541, 5542],
     "selfTestPort": 30470
   },
   "settings": {

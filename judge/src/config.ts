@@ -37,6 +37,8 @@ export function filesOf(p: Places) {
     config: join(p.ownerDir, 'judge', 'config.json'), state: join(p.ownerDir, 'judge', 'state.json'), rpc: join(p.ownerDir, 'rpc.json'),
     /** Where setup/signer.sh puts the owner's token for the signer. */
     ownerToken: join(p.ownerDir, 'signer', 'tokens', 'owner.token'),
+    /** The owner's Zerion key, optional: without it nothing is asked of Zerion (zerion.ts). */
+    zerionKey: join(p.ownerDir, 'zerion.key'),
   };
 }
 

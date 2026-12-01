@@ -1,13 +1,13 @@
 // The land's one way in for another part (the launcher): the facts, the clock, the hours of the land's life, what a
 // valid state is, the steps every player of the land shares (travel, petitions, the king's plain orders), and the
 // land's files in a data folder. The data folder is a parameter: the code may live in one place and the land's
-// facts.json, state.json, orders.jsonl and verdicts.jsonl in another.
+// facts.json, state.json, orders.jsonl, verdicts.jsonl and judge.json in another.
 
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadFacts } from './facts.mjs';
-import { readState, writeState, readOrders, readLines } from './store.mjs';
+import { readState, writeState, readOrders, readLines, readJson } from './store.mjs';
 
 export { landTime, zoned, instantOf, addDays, weekdayOf, mondayOf, minutesOf } from './clock.mjs';
 export { islandOf, islandsOfKind, teamOf, agentsOf, deciderOf, spotFor } from './facts.mjs';
@@ -20,10 +20,18 @@ export { verdictOf } from './verdicts.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-/** The land whose data is in `dir`: its facts, its state (written whole, atomically, valid or not at all), its orders, its verdicts. */
+/** The land whose data is in `dir`: its facts, its state (written whole, atomically, valid or not at all), its orders, the judge's files. */
 export function openLand(dir = HERE) {
   const file = (name) => path.join(dir, name);
-  let verdicts = { stamp: '', lines: [] };
+  /** A file of the judge, read with `read`, and read again only when it has changed; `none` while there is no file. */
+  const cached = (name, read, none) => {
+    let last = { stamp: '', value: none };
+    return async () => {
+      const s = await stat(file(name)).catch(() => null), stamp = s ? `${s.size}:${s.mtimeMs}` : '';
+      if (stamp !== last.stamp) last = { stamp, value: s ? await read(file(name)) : none };
+      return last.value;
+    };
+  };
   return {
     dir,
     loadFacts: () => loadFacts(file('facts.json')),
@@ -32,11 +40,9 @@ export function openLand(dir = HERE) {
     writeState: (state, facts) => writeState(state, facts, file('state.json')),
     /** The orders appended since the byte `offset`, and the new offset. */
     readOrders: (offset) => readOrders(file('orders.jsonl'), offset),
-    /** The judge's lines (verdicts.mjs), read again only when the file has changed. */
-    async readVerdicts() {
-      const s = await stat(file('verdicts.jsonl')).catch(() => null), stamp = s ? `${s.size}:${s.mtimeMs}` : '';
-      if (stamp !== verdicts.stamp) verdicts = { stamp, lines: s ? await readLines(file('verdicts.jsonl')) : [] };
-      return verdicts.lines;
-    },
+    /** The judge's lines (verdicts.mjs). */
+    readVerdicts: cached('verdicts.jsonl', readLines, []),
+    /** judge.json as the judge last wrote it (README.md), or null when it is missing or cannot be read. */
+    readJudge: cached('judge.json', readJson, null),
   };
 }

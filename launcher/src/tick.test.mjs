@@ -5,6 +5,7 @@ import { makeConfig } from './config.mjs';
 import { readingOf } from './ledger.mjs';
 import { landAtStart } from './land-start.mjs';
 import { tick, sessionEnded } from './tick.mjs';
+import { wakeAsked } from './wake.mjs';
 import { tableOf, workSpotOf, houseOf } from './schedule.mjs';
 import { testFacts } from './testing.mjs';
 
@@ -163,6 +164,44 @@ test('a turn at the table that the team cannot pay is passed, and the talk goes 
   let next = [];
   for (let k = 1; !next.length && k < all.length; k++) next = run(state, now + k * 1000, { entries: broke }).sessions;
   assert.deepEqual(next.map((s) => [s.team, s.kind, s.part]), [[two, 'talk', 'turn']]);
+});
+
+test('a teammate asked within a work turn is woken before the team\'s next turn, at its work spot; one that cannot be paid ends the exchange', () => {
+  const state = land(at(DAY, 9)), [asker, mate] = roster(one), [first] = run(state, at(DAY, 9)).sessions;
+  first.sessionId = 's-asker';
+  sessionEnded(state, { facts, config, now: at(DAY, 9, 5) }, first, line(first), 'Done.', { ask: JSON.stringify({ to: mate, text: 'Is the hedge on?' }) });
+  const entries = [line(first)], out = run(state, at(DAY, 9, 6), { entries });
+  const answer = out.sessions.find((s) => s.team === one);
+  assert.deepEqual([answer.agent, answer.kind, answer.part, answer.slot, answer.resume, answer.grant.capUsd], [mate, 'answer', 'answer', `day@${DAY}/09:00/ask:${asker}#1`, null, 0.8]);
+  assert.match(answer.prompt, /A question from .+, within its work turn: Is the hedge on\?/);
+  assert.deepEqual(state.agents[mate].where, { kind: 'at', ...workSpotOf(facts, state.teams[one], state.agents[mate].role) });
+  assert.equal(run(state, at(DAY, 9, 7), { entries }).sessions.find((s) => s.team === one)?.part, 'day'); // given once
+  // Asked again, by a team that has nothing left: the exchange ends, the team's note says why, the turn goes on.
+  sessionEnded(state, { facts, config, now: at(DAY, 9, 8) }, first, line(first), 'Done.', { ask: JSON.stringify({ to: mate, text: 'Again?' }) });
+  const broke = [...entries, { team: one, agent: 'x', slot: 'y', day: DAY, costUsd: 14.5, capUsd: 1 }];
+  assert.deepEqual(run(state, at(DAY, 9, 9), { entries: broke }).sessions.filter((s) => s.team === one), []);
+  assert.equal(state.launcher.asks[one].next, null);
+  assert.equal(run(state, at(DAY, 9, 10), { entries }).sessions.find((s) => s.team === one)?.part, 'day');
+});
+
+test('a wake the program asked for starts at once for the team\'s decider, at its work spot, with the judge\'s figures; it waits while a session of the team runs', () => {
+  const state = land(at(DAY, 10)), decider = deciderOf(facts, one).id, judge = { teams: { [one]: { value: 99, funded: 100, valuedAt: iso(at(DAY, 10)) } } };
+  wakeAsked(state, { facts, now: at(DAY, 10) }, one, JSON.stringify({ reason: 'Out of range.' }));
+  const busy = new Map([[roster(one)[0], { team: one, kind: 'work', part: 'day', talk: null }]]);
+  assert.deepEqual(run(state, at(DAY, 10, 1), { busy }).sessions.filter((s) => s.team === one), []);
+  const [spec] = run(state, at(DAY, 10, 5), { judge }).sessions;
+  assert.deepEqual([spec.agent, spec.kind, spec.slot, spec.grant.capUsd, spec.wake.reason], [decider, 'wake', `wake@${DAY}#1`, 1, 'Out of range.']);
+  assert.match(spec.prompt, /The judge values your team's wallet at \$99\.00, of \$100\.00 the king put in/);
+  assert.match(spec.prompt, /This is a wake: your team's program called you at 10:00, saying: Out of range\./);
+  assert.deepEqual(state.agents[decider].where, { kind: 'at', ...workSpotOf(facts, state.teams[one], state.agents[decider].role) });
+  // Within the gap the next call is dropped, and the decider hears why at its next session.
+  wakeAsked(state, { facts, now: at(DAY, 10, 30) }, one, JSON.stringify({ reason: 'Again.' }));
+  assert.deepEqual(run(state, at(DAY, 10, 30)).sessions, []);
+  const [next] = run(state, at(DAY, 14)).sessions.filter((s) => s.team === one);
+  assert.equal(next.agent, roster(one)[0]); // the turn's first; the decider is told at its own session
+  wakeAsked(state, { facts, now: at(DAY, 14, 1) }, one, JSON.stringify({ reason: 'Later.' }));
+  const [later] = run(state, at(DAY, 14, 1)).sessions.filter((s) => s.team === one);
+  assert.match(later.prompt, /The last wake your team's program asked for \(desk\/wake\.json, at 10:30\) was dropped: the last wake started less than 60 minutes before\.\n\nThis is a wake/);
 });
 
 test('a postcard enters the state as its writer answered; a session that hit the limit starts the back-off', () => {

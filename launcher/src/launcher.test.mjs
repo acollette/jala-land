@@ -253,6 +253,74 @@ test('the king\'s orders: a summons seats the teams at once and they talk; his l
   await launcher.stop();
 });
 
+test('within a work turn a question goes to a teammate, who answers at once; the asker is resumed with the answer, twice a turn at most', async (t) => {
+  const DAY = '2026-12-01', [quant, manager] = agentsOf(F, AMM), json = (v) => JSON.stringify(v);
+  const w = await makeWorld(t, { start: [DAY, 8, 59], rules: { [AMM]: [
+    { when: 'This is a work turn', name: quant.id, record: true, write: { 'desk/ask.json': json({ to: manager.role, text: 'Is the hedge on?' }) } },
+    { when: 'This is a work turn', name: manager.id, record: true, write: { 'desk/ask.json': json({ to: quant.id, text: 'Which pool?' }) } },
+    { when: 'A question from', name: manager.id, record: true, write: { 'desk/answer.json': json({ text: 'Yes, since noon.' }) } },
+    { when: 'A question from', record: true }, // the quant answers nothing
+    { when: 'The answer of', name: quant.id, record: true, write: { 'desk/ask.json': json({ to: manager.id, text: 'And the gas?' }) } }, // and asks again, each time
+    { record: true },
+  ] } });
+  const { config } = w, launcher = await createLauncher({ config, now: w.clock.now, log: w.log }), ledger = () => readLedger(pathsOf(config).ledger);
+  for (let minute = 0; minute < 12; minute++) await step(w, launcher, w.at(DAY, 9, minute));
+  const ran = (await ledger()).filter((e) => e.team === AMM), turn = `day@${DAY}/09:00`;
+  assert.deepEqual(ran.map((e) => [e.agent, e.kind, e.slot]), [
+    [quant.id, 'work', turn],
+    [manager.id, 'answer', `${turn}/ask:${quant.id}#1`], [quant.id, 'answer', `${turn}/ask:${quant.id}#1/resume`],
+    [manager.id, 'answer', `${turn}/ask:${quant.id}#2`], [quant.id, 'answer', `${turn}/ask:${quant.id}#2/resume`], // its third question is not passed on
+    [manager.id, 'work', turn],
+    [quant.id, 'answer', `${turn}/ask:${manager.id}#1`], [manager.id, 'answer', `${turn}/ask:${manager.id}#1/resume`],
+  ]);
+  assert.ok(ran.every((e) => e.kind === 'work' ? e.capUsd === 2.5 : e.capUsd === 0.8));
+  // Each agent keeps one session through the turn: a new one at its first, resumed after; the stranger is never resumed.
+  const said = await prompts(w, AMM), argvs = (await readFile(path.join(w.repo(AMM), '.fake-claude.log'), 'utf8')).trim().split('\n').map((l) => JSON.parse(l).argv);
+  const how = argvs.map((argv) => (argv.includes('--resume') ? `resume ${argv[argv.indexOf('--resume') + 1]}` : `new ${argv[argv.indexOf('--session-id') + 1]}`));
+  const q = ran[0].sessionId, m = ran[1].sessionId;
+  assert.deepEqual(how, [`new ${q}`, `new ${m}`, `resume ${q}`, `resume ${m}`, `resume ${q}`, `new ${ran[5].sessionId}`, `resume ${q}`, `resume ${ran[5].sessionId}`]);
+  assert.ok(said[2].prompt.includes(`The answer of ${called(F, manager.id)} to your question: Yes, since noon.`) && /You may ask again in desk\/ask\.json, 1 more time this turn\./.test(said[2].prompt));
+  assert.match(said[4].prompt, /You have asked as many questions as a turn allows\./);
+  assert.match(said[0].prompt, /To ask a teammate/);
+  // The third question was told to the quant at its next session; the manager heard there was no answer.
+  assert.match(said[6].prompt, /Your last question \(desk\/ask\.json\) was not passed on: you had asked 2 questions in this turn already\.\n\nA question from .+: Which pool\?/);
+  assert.ok(said[7].prompt.includes(`No answer came from ${called(F, quant.id)}`));
+  // The desk keeps neither file, the other team was not touched, and every session counted.
+  for (const file of ['ask.json', 'answer.json']) await assert.rejects(readFile(path.join(w.repo(AMM), 'desk', file)));
+  assert.deepEqual((await ledger()).filter((e) => e.team === LEND).map((e) => e.kind), ['work', 'work']);
+  assert.equal(Math.round((await w.written()).teams[AMM].allowance.spentUsd * 100), ran.length);
+  await launcher.stop();
+});
+
+test('a team\'s program calls for a wake: its decider works at once, told the reason and the judge\'s figures; a restart keeps the counts', async (t) => {
+  const DAY = '2026-12-01', w = await makeWorld(t, { start: [DAY, 10, 0], rules: { [AMM]: [{ record: true }] } }), { config } = w, decider = deciderIn(AMM);
+  const wakeFile = path.join(w.repo(AMM), 'desk/wake.json'), call = (reason) => writeFile(wakeFile, JSON.stringify({ reason }));
+  await writeFile(path.join(w.landDir, 'judge.json'), JSON.stringify({ version: 1, teams: { [AMM]: { value: 101.25, funded: 100, valuedAt: new Date(w.at(DAY, 10, 0)).toISOString() } } }));
+  let launcher = await createLauncher({ config, now: w.clock.now, log: w.log });
+  await step(w, launcher, w.at(DAY, 10, 0));
+  await call('ETH moved 4 % in ten minutes.');
+  let state = await step(w, launcher, w.at(DAY, 10, 1));
+  const wakes = async () => (await readLedger(pathsOf(config).ledger)).filter((e) => e.kind === 'wake');
+  assert.deepEqual((await wakes()).map((e) => [e.team, e.agent, e.slot, e.capUsd]), [[AMM, decider, `wake@${DAY}#1`, 1]]);
+  await assert.rejects(readFile(wakeFile)); // taken off the desk
+  const [woken] = await prompts(w, AMM);
+  assert.equal(woken.name, decider);
+  assert.match(woken.prompt, /The judge values your team's wallet at \$101\.25, of \$100\.00 the king put in \(valued 2026-12-01 10:00\)\.\nToday so far: 2026-12-01, return – against – for the benchmark/);
+  assert.match(woken.prompt, /This is a wake: your team's program called you at 10:01, saying: ETH moved 4 % in ten minutes\./);
+  assert.equal(state.launcher.wakes[AMM].count, 1);
+  await launcher.stop();
+  // Started again, the launcher still counts the wake: one within the gap is dropped, and the decider is told at its next session.
+  launcher = await createLauncher({ config, now: w.clock.now, log: w.log });
+  await call('Again.');
+  state = await step(w, launcher, w.at(DAY, 10, 30));
+  assert.equal((await wakes()).length, 1);
+  await call('Out of range.');
+  await step(w, launcher, w.at(DAY, 11, 5));
+  assert.equal((await wakes()).length, 2);
+  assert.match((await prompts(w, AMM)).at(-1).prompt, /The last wake your team's program asked for \(desk\/wake\.json, at 10:30\) was dropped: the last wake started less than 60 minutes before\.\n\nThis is a wake: your team's program called you at 11:05, saying: Out of range\./);
+  await launcher.stop();
+});
+
 test('a session that hits the subscription\'s limit stops every session for the back-off; a failing session is never run again', async (t) => {
   const DAY = '2026-12-01';
   const w = await makeWorld(t, { rules: { [AMM]: [{ variant: 'rate-limit' }], [LEND]: [{ name: firstOf(LEND), variant: 'error' }, { name: deciderIn(LEND), variant: 'budget' }] }, config: { sessionsAtOnce: 1, backoffMinutes: 30 } });

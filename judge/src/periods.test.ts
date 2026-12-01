@@ -17,6 +17,13 @@ describe('the benchmarks', () => {
     expect(hold.growth(point(0, 100, 0, 1), { ...point(1, 0, 0, 1), px: {} })).toBeNull();
     expect(hold.growth(point(0, 0, 0, 1), point(1, 0, 0, 1))).toBeNull();
   });
+  it('carries a token only Zerion priced at its start price when Zerion no longer lists it at the end', () => {
+    const odd = 'base:0x00000000000000000000000000000000000000cc', start = point(0, 100, 0, 1);
+    const held = { ...start, units: { ...start.units, [odd]: 10 }, px: { ...start.px, [odd]: 5 }, zerion: [odd] };
+    expect(hold.growth(held, point(1, 0, 0, 1))).toBeCloseTo(0, 12);
+    expect(hold.growth(held, { ...point(1, 0, 0, 1), px: { 'base:USDC': 1, [odd]: 6 } })).toBeCloseTo(10 / 150, 12);
+    expect(hold.growth({ ...held, zerion: [] }, point(1, 0, 0, 1))).toBeNull(); // the judge's own price missing stays unknown
+  });
   it('grows a supplied dollar as Aave\'s normalized income', () => {
     expect(aave.growth(point(0, 1, 0, 1, 1.1), point(1, 1, 0, 1, 1.1011))).toBeCloseTo(0.001, 12);
     expect(aave.growth(point(0, 1, 0, 1, null), point(1, 1, 0, 1, 1.1))).toBeNull();

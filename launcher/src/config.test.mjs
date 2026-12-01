@@ -10,9 +10,10 @@ test('the defaults are the deployment\'s, and they hold together', () => {
   const c = makeConfig();
   assert.deepEqual(configProblems(c), []);
   assert.deepEqual([c.landDir, c.privateDir, c.home], ['/Users/Shared/jala-land/land', '/Users/Jala/.jala-land', '/Users/Jala']);
-  assert.deepEqual([c.dailyCapUsd, c.sessions.work.capUsd, c.sessions.close.capUsd, c.sessions.talk.capUsd, c.sessions.postcard.capUsd], [15, 2.5, 1, 0.4, 0.2]);
+  assert.deepEqual([c.dailyCapUsd, c.sessions.work.capUsd, c.sessions.close.capUsd, c.sessions.talk.capUsd, c.sessions.postcard.capUsd, c.sessions.answer.capUsd, c.askRounds], [15, 2.5, 1, 0.4, 0.2, 0.8, 2]);
+  assert.deepEqual([c.sessions.wake, c.wakes], [{ capUsd: 1, minutes: 10 }, { perDay: 4, gapMinutes: 60 }]);
   assert.deepEqual([c.models, c.defaultModel, c.defaultEffort], [['haiku', 'sonnet', 'opus', 'fable'], 'sonnet', 'medium']);
-  assert.deepEqual(c.wall.closed, [5441, 9151, 9161, 5175, 5176, 55432]);
+  assert.deepEqual(c.wall.closed, [5441, 9151, 9161, 5175, 5176, 55432, 4100]);
   assert.deepEqual(pathsOf(c), { tokenFile: '/Users/Jala/.jala-land/claude-token', dataDir: '/Users/Jala/.jala-land/launcher', configFile: '/Users/Jala/.jala-land/launcher/config.json', ledger: '/Users/Jala/.jala-land/launcher/ledger.jsonl', lock: '/Users/Jala/.jala-land/launcher/launcher.lock', settings: '/Users/Jala/.jala-land/launcher/settings.json', sessionsDir: '/Users/Jala/.jala-land/launcher/sessions', programsDir: '/Users/Jala/.jala-land/launcher/programs', signerTokens: '/Users/Jala/.jala-land/signer' });
   assert.equal(c.signerUrl, 'http://127.0.0.1:9470');
   assert.equal(pathsOf(c, { dry: true }).ledger, '/Users/Jala/.jala-land/launcher/ledger.dry.jsonl');
@@ -30,6 +31,8 @@ test('a configuration that does not hold together is refused, with the reasons',
   assert.throws(() => makeConfig({ sessions: { talk: { model: 'gpt' } } }), /sessions\.talk\.model must be one of models/);
   assert.throws(() => makeConfig({ sessions: { work: { capUsd: 0 } } }), /sessions\.work must have capUsd and minutes above 0/);
   assert.throws(() => makeConfig({ landDir: 'land' }), /landDir must be an absolute path/);
+  for (const askRounds of [-1, 1.5, '2']) assert.throws(() => makeConfig({ askRounds }), /askRounds must be a whole number/);
+  for (const wakes of [{ perDay: -1 }, { perDay: 1.5 }, { gapMinutes: -5 }, { gapMinutes: '60' }]) assert.throws(() => makeConfig({ wakes }), /wakes must have perDay/);
   assert.throws(() => makeConfig({ wall: { closed: ['5441'] } }), /wall\.closed and wall\.open must be lists of ports/);
   // A program's folder stays inside its team's repository.
   for (const folder of ['/tmp/x', '../x', 'logs/../../x', '']) assert.throws(() => makeConfig({ program: { folder } }), /program must have a script and a folder inside the repository/);

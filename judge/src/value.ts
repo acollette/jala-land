@@ -1,13 +1,15 @@
 /**
  * One reading of a team's wallet: on each chain at one block, the gas coin and every registry token it holds, and its
  * positions (positions.ts), each priced per whole token as the frozen code prices it (a scaled token at its multiplier).
- * A chain that cannot be read, or a token without a price, makes the value unknown and says why (holdings.ts).
+ * Zerion's pieces and prices (gaps.ts) fill what the judge cannot value itself. A chain that cannot be read, or a
+ * token without a price from either, makes the value unknown and says why (holdings.ts).
  */
 import { getAddress, type Address } from 'viem';
 import { aavePoolAbi } from './abis.js';
 import type { Mark } from './benchmarks.js';
 import { brief } from './brief.js';
 import type { Native } from './flows.js';
+import type { Fill } from './gaps.js';
 import { AAVE_V3, ASSET_LIST, CHAINS, assetOf, balanceOf, scaledPerToken, toUnits, tokenPrices, type ChainKey, type Clients, type Price } from './frozen.js';
 import { assemble, keyOf, nativeKey, type Piece, type PositionRow } from './holdings.js';
 import { aavePieces, v3Pieces, v4Pieces } from './positions.js';
@@ -17,7 +19,10 @@ export interface Reading {
   value: number | null;
   positions: PositionRow[];
   units: Record<string, number>;
+  /** Every price used: the judge's, and Zerion's where the judge has none. */
   px: Record<string, number>;
+  /** The keys whose figure is Zerion's (holdings.ts). */
+  zerion: string[];
   native: Record<string, Native>;
   problems: string[];
 }
@@ -50,10 +55,11 @@ async function readChain(clients: Clients, chain: ChainKey, block: bigint, walle
 
 /**
  * The wallet on every chain served, each at its block of `heads` (a chain without one was not reached this hour).
- * `prices`: per unit of each registry asset (market.ts); `v4Ids`: the v4 NFTs ever sent to the wallet, by chain.
+ * `prices`: per unit of each registry asset (market.ts); `v4Ids`: the v4 NFTs ever sent to the wallet, by chain;
+ * `fill`: what Zerion adds for what the judge cannot value itself (gaps.ts), when it was asked and answered.
  */
-export async function readWallet(o: { clients: Clients; heads: Partial<Record<ChainKey, bigint>>; wallet: Address; prices: Readonly<Record<string, Price>>; v4Ids: Partial<Record<string, readonly bigint[]>>; now: () => number }): Promise<Reading> {
-  const problems: string[] = [], pieces: Piece[] = [], px: Record<string, number> = {}, native: Record<string, Native> = {};
+export async function readWallet(o: { clients: Clients; heads: Partial<Record<ChainKey, bigint>>; wallet: Address; prices: Readonly<Record<string, Price>>; v4Ids: Partial<Record<string, readonly bigint[]>>; fill?: Fill | undefined; now: () => number }): Promise<Reading> {
+  const problems: string[] = [], pieces: Piece[] = [...(o.fill?.pieces ?? [])], px: Record<string, number> = {}, native: Record<string, Native> = {};
   await Promise.all((Object.keys(o.heads) as ChainKey[]).map(async (chain) => {
     try {
       const r = await readChain(o.clients, chain, o.heads[chain]!, o.wallet, o.prices, o.v4Ids[chain] ?? []);
@@ -70,9 +76,9 @@ export async function readWallet(o: { clients: Clients; heads: Partial<Record<Ch
     const [chain, asset] = key.split(':') as [ChainKey, string], error = o.prices[asset === 'native' ? CHAINS[chain]?.gas.asset ?? '' : asset]?.error;
     return error ? brief(error) : undefined;
   };
-  const a = assemble(pieces, px, why);
+  const zpx = o.fill?.px ?? {}, a = assemble(pieces, px, why, zpx);
   problems.push(...a.problems);
-  return { at: o.now(), value: problems.length ? null : a.value, positions: a.positions, units: a.units, px, native, problems };
+  return { at: o.now(), value: problems.length ? null : a.value, positions: a.positions, units: a.units, px: { ...zpx, ...px }, zerion: a.zerion, native, problems };
 }
 
 /** A benchmark's mark (benchmarks.ts): Aave v3's normalized income of the reserve, as a number (1.0 at its start). */

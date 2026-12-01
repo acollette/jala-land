@@ -6,12 +6,13 @@ team's repository; the launcher is the only thing that starts one.
 
 It meets the rest of the land at three places and nowhere else:
 
-- **the land** (`land/index.mjs`): it reads the facts, the king's orders and the judge's verdicts from the land's data
-  folder and writes `state.json` there, whole and atomically. It cannot be reached over the network; the owner's side
+- **the land** (`land/index.mjs`): it reads the facts, the king's orders and the judge's two files (`verdicts.jsonl`,
+  `judge.json`) from the land's data folder and writes `state.json` there, whole and atomically. It cannot be reached over the network; the owner's side
   sees it only through these files.
 - **a team's repository**: it runs the team's sessions and the team's program there, reads the team's desk
-  (`desk/next.json`, `desk/view.json`, `desk/recap/`, `desk/petitions/`), writes the king's decrees to
-  `desk/decrees/` and the program's log to `logs/program/`.
+  (`desk/next.json`, `desk/view.json`, `desk/recap/`, `desk/petitions/`), takes `desk/ask.json`,
+  `desk/answer.json` and `desk/wake.json` off it once read, writes the king's decrees to `desk/decrees/` and the program's log to
+  `logs/program/`.
 - **its own private folder** (`~/.jala-land`): the subscription token, each team's signer token, its configuration,
   its ledger, the settings it gives every session and every program, and the stream of every session. The agents
   cannot read it.
@@ -37,7 +38,8 @@ node launcher/src/main.mjs status                  what each team did today, spe
   ledger of its own, and refuses to write into a land that is real. A real launcher that finds an invented land
   starts a new one.
 - `once` takes `--agent <id>`. Without it a work turn is the first agent's of the team's roster and the close is the
-  decider's.
+  decider's. A session run alone is in no turn: it is not told how to ask a teammate, and a question it leaves is not
+  passed on.
 - `run` and `once` first run the checks that cost nothing (the wall, the token, no API key, srt, the land's folder,
   the teams' repositories) and refuse to start if one fails. Only `doctor` runs the real `claude` outside of sessions.
 - A stop (SIGINT or SIGTERM) ends the running sessions and the teams' programs, shows nobody at work and leaves a
@@ -50,9 +52,10 @@ The land runs on the real time, in the land's time zone. The hours are facts of 
 the same for every team. A day of the land runs from one morning (`dayStartsAt`) to the next.
 
 1. **Work turns**, at each hour of `workTurns`: each agent of the team works once, in the roster's order (the quant,
-   then the asset manager), one session each. A turn nobody could take before the next one strikes is gone, and a
-   turn or a close whose hour struck before the launcher first ran this land is not owed. An agent stands at its
-   role's work spot while its session runs and at the house otherwise.
+   then the asset manager), one session each, with the questions between them answered within the turn (below). A
+   turn nobody could take before the next one strikes is gone, and a turn or a close whose hour struck before the
+   launcher first ran this land is not owed. An agent stands at its role's work spot while its session runs and at
+   the house otherwise.
 2. **The close**, after `clock.dayClosesAt`: the launcher waits for the judge's verdict in `verdicts.jsonl`, at most
    `verdictWaitMinutes`; with no verdict the day has none. Then one session of the team's decider writes
    `desk/recap/<day>.md` and `desk/next.json`.
@@ -69,6 +72,64 @@ three headings as written, each cut at 600 characters), new petition files becom
 the kind and what is asked), `view.json` becomes the team's `view` (cut to the sizes land/README.md gives, or null
 when it is missing or not as described there; it is read at the start too), and `next.json` gives the wishes. A paused team gets no session at all. A crossing is
 written as the land computes it (`travel.mjs`), and nothing starts for an agent before it has landed.
+
+## A question within a work turn
+
+At the end of its work an agent may leave one question for a teammate in `desk/ask.json`:
+
+```
+{ "to": "<a teammate's id or role, as the land's facts give them>", "text": "<the question, 1,500 characters at most>" }
+```
+
+When its session has ended well, the launcher takes the file off the desk and wakes that teammate at once, before
+anything else of the team: a session of kind `answer` that resumes the teammate's own last session of this turn
+(`claude -p <prompt> --resume <its id>`, which keeps its id and its context), or a new one if it has had none this
+turn. Its prompt gives the question and asks for a short answer in `desk/answer.json` (`{ "text": "…" }`, 1,500
+characters at most) and nothing else. Then the launcher takes that file too and resumes the asker's session, also as
+a session of kind `answer`, with the answer in its prompt (or that none came). The asker goes on with its work and
+may ask again.
+
+- An agent asks `askRounds` questions a turn at most. A question beyond them, one not shaped as above or that names
+  nobody of the team but the asker, one left by a session that did not end well, and one left anywhere but at the end
+  of the asker's own work in a work turn or a wake (at the close, at a table, while answering, in a session run alone) is not
+  passed on: the file is taken away all the same, and the agent's next prompt says why.
+- Every session of an exchange is a line of the ledger and counts in the allowance like any other; its slot is the
+  turn's followed by `/ask:<asker>#<n>`, and `/resume` for the asker's. One that does not fit what is left of the
+  team's day ends the exchange. A back-off or a pause holds it; one left from another land day is dropped.
+- A night's work turns have the same; the close and the talks have none. While answering, the teammate stands at
+  its work spot, as in any session.
+- The exchange is in the launcher's notebook in the state (`launcher.asks`, by team; `launcher.notices` keeps what
+  an agent is to be told), so a launcher that starts again goes on with one whose next session had not begun.
+
+## A wake called by the team's program
+
+A team's program may ask for its team to be woken when something matters (a sharp move, a position out of range, a
+large loss) by writing `desk/wake.json` in its repository:
+
+```
+{ "reason": "<why, 500 characters at most>" }
+```
+
+At each tick the launcher takes the file off the desk and starts at once a short session of kind `wake` for the
+team's decider (the agent that closes the day), at its work spot. Its prompt gives the reason and the time of the call,
+points at the program's log, and asks it to act only if something needs it, then to leave behind what a work turn
+leaves. A wake is a turn of its own for a question: the decider may ask a teammate as in a work turn (above).
+
+- At most `wakes.perDay` wakes a team a land day, and `wakes.gapMinutes` at least between the starts of two of them.
+- A wake called while one of the team's sessions runs waits for it to end. One called while the team is paused or in
+  a back-off, while the decider is away from its island, beyond those bounds, that does not fit what is left of the
+  team's day, not shaped as above, or while another waits, is dropped; the decider's next prompt says why.
+- Every work turn's prompt tells the team this, with the bounds.
+- The counts, the last start and the wake that waits are in the launcher's notebook (`launcher.wakes`, by team), so a
+  launcher that starts again keeps them.
+
+## The judge's figures in every prompt
+
+Every prompt of a work turn, a close, an exchange (`answer`) and a wake starts, under who and when, with two lines from
+the land's folder: what `judge.json` says of the team's wallet (its value, what the king put in, when it was valued),
+and what `verdicts.jsonl` says of its days (today's running return and benchmark and the verdict, and the same for the
+last day before that the judge wrote of). A file, a team or a figure that is missing or cannot be read is written
+"–", never 0. A turn at a table and a postcard are not told them.
 
 ## The teams' programs
 
@@ -145,7 +206,7 @@ An order of another kind, or one that names nothing known, is skipped and logged
 | --- | --- |
 | `home`, `path` | the account's home and the only `PATH` a session gets |
 | `claude` | the program that runs a session, found on `path` |
-| `landDir` | the land's data folder: `facts.json`, `state.json`, `orders.jsonl`, `verdicts.jsonl` |
+| `landDir` | the land's data folder: `facts.json`, `state.json`, `orders.jsonl`, `verdicts.jsonl`, `judge.json` |
 | `privateDir` | the folder the agents must never read: `claude-token`, `signer/<team>.token` (each team's signer token, put there by the owner's `setup/signer.sh`), and `launcher/` (configuration, ledger, lock, settings, `programs/<team>.json` with each program's srt settings, `sessions/<day>/` with each session's stream) |
 | `tickSeconds` | how often the launcher looks at the clock, the orders and the verdicts |
 | `sessionsAtOnce` | how many sessions may run at the same time (never two of one team) |
@@ -153,7 +214,9 @@ An order of another kind, or one that names nothing known, is skipped and logged
 | `dailyCapUsd` | each team's allowance for a day of the land |
 | `models`, `efforts` | what a team may ask for in `desk/next.json` |
 | `defaultModel`, `defaultEffort` | what a session gets when the wish is not on the lists |
-| `sessions.<kind>` | for `work`, `close`, `talk` (a turn at a table) and `postcard`: `capUsd`, `minutes` (the wall-clock limit after which the session is ended), and optionally the `model` and `effort` that kind always runs on |
+| `sessions.<kind>` | for `work`, `close`, `talk` (a turn at a table), `postcard`, `answer` (both sides of a question within a work turn) and `wake` (a wake called by the team's program): `capUsd`, `minutes` (the wall-clock limit after which the session is ended), and optionally the `model` and `effort` that kind always runs on |
+| `askRounds` | how many questions an agent may ask its teammates in one work turn (0: none) |
+| `wakes` | `perDay`, how many wakes a team's program may call a land day (0: none), and `gapMinutes`, the least time between the starts of two |
 | `verdictWaitMinutes` | how long the close waits for the judge |
 | `backoffMinutes` | how long every session stops after the subscription's limit or a refused login |
 | `sessionEnv` | more variables for every session; `{team}` in a value is the team's id. An API key, the subscription token and the signer's two variables are refused here |
@@ -221,9 +284,12 @@ None of the behaviours of that session or of that program is known until the doc
 
 - `src/main.mjs`: the command line. `src/launcher.mjs`: the effects around the tick (files, processes, timers).
 - `src/tick.mjs`: one tick and the end of a session, pure: what should happen now. `src/schedule.mjs`: what a team
-  should be doing at an instant. `src/conversation.mjs`: a talk's steps. `src/orders.mjs`: the king's orders.
+  should be doing at an instant. `src/conversation.mjs`: a talk's steps, and the notebook. `src/ask.mjs`: a question
+  within a work turn, its steps. `src/wake.mjs`: a wake called by a team's program, its steps. `src/orders.mjs`: the
+  king's orders.
 - `src/session.mjs`: one `claude -p` process. `src/stream.mjs`: its stream-json output folded into figures and
   activity, pure. `src/settings.mjs`: the settings file. `src/prompts.mjs`: what an agent is told, pure.
+  `src/scores.mjs`: the team's figures from the judge, in words, pure.
 - `src/ledger.mjs`, `src/allowance.mjs`: what was spent, what is granted. `src/desk.mjs`, `src/desk-read.mjs`: a
   team's desk on the disk, and what its files mean.
 - `src/signer.mjs`: what a session is given to reach the signer.

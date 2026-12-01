@@ -81,10 +81,15 @@ function showToast(entry) {
   toast = setTimeout(() => { $('toast').hidden = true; }, 6000);
 }
 
-async function postOrder(order) {
-  const answer = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(order) });
+async function postJson(url, body) {
+  const answer = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return answer.json();
 }
+// The teams' books of contracts, from the signer through the server, and the king's answer to one contract.
+const books = {
+  load: async () => (await fetch('/api/book', { cache: 'no-store' })).json(),
+  answer: (verb, contract) => postJson(`/api/book/${verb}`, contract),
+};
 
 function frame() {
   if (state && renderer) {
@@ -156,7 +161,7 @@ async function boot() {
   plant();
   renderer = new Renderer(canvas, paintGround(), standing());
   renderer.debug = params.has('spots');
-  panel = new Panel($('panel'), { post: postOrder, onOrder: showToast, openDesk: (teamId) => desk.open(teamId) });
+  panel = new Panel($('panel'), { post: (order) => postJson('/api/orders', order), onOrder: showToast, openDesk: (teamId) => desk.open(teamId), books });
   desk = new DeskPage($('desk'), { showRecaps: (teamId) => panel.open(facts.teams.find((t) => t.id === teamId).island, 'recaps') });
   renderer.resize(); renderer.fit();
   if (params.get('island') && island(params.get('island'))) renderer.focus(params.get('island'), Number(params.get('z')) || null);

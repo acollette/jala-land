@@ -46,6 +46,8 @@ for TEAM in "$REPO"/teams/*/; do
   echo "handed over: teams/$NAME"
 done
 cp "$REPO/setup/jala-install.sh" "$HANDOFF/jala-install.sh"
+# The owner's choices over the launcher's defaults (the models, for one): the install makes it the launcher's config.json.
+cp "$REPO/setup/launcher.json" "$HANDOFF/launcher.json"
 
 # Readable by the jala account, and by nobody outside the two.
 chgrp -R "$GROUP" "$HANDOFF"

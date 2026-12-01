@@ -6,8 +6,8 @@
 #   ~/jala-land/launcher/, ~/jala-land/land/   the launcher and the land's code (brought up to date each time)
 #   ~/teams/<team>/                            each team's repository: made once, then the team's own and never
 #                                              touched again, whatever the handoff holds
-# The launcher runs on its defaults (launcher/config.example.json); ~/.jala-land/launcher/config.json, when someone
-# writes it, holds only what differs. Then it runs the launcher's doctor (one tiny real session) and prints the
+# The launcher runs on its defaults (launcher/config.example.json) with the owner's choices over them, the handoff's
+# launcher.json (the repository's setup/launcher.json), installed as ~/.jala-land/launcher/config.json each time. Then it runs the launcher's doctor (one tiny real session) and prints the
 # command that starts the launcher. It can be run again at any time. It touches nothing outside this account's home.
 set -eu
 
@@ -43,6 +43,7 @@ done
 # pnpm leaves it as it is when nothing changed.
 mkdir -p "$CODE/launcher" "$CODE/land" "$TEAMS" "$PRIVATE/launcher"
 chmod 700 "$PRIVATE"
+install -m 600 "$HANDOFF/launcher.json" "$PRIVATE/launcher/config.json"
 rsync -a --delete --exclude 'node_modules' "$HANDOFF/launcher/" "$CODE/launcher/"
 rsync -a --delete "$HANDOFF/land/" "$CODE/land/"
 ( cd "$CODE/launcher" && pnpm install --frozen-lockfile )

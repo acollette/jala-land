@@ -20,7 +20,8 @@ import { readFileSync, writeFileSync, appendFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path';
 
 const argv = process.argv.slice(2), arg = (name) => { const k = argv.indexOf(name); return k >= 0 ? argv[k + 1] : undefined; };
-const prompt = arg('-p') ?? '', sessionId = arg('--session-id') ?? '00000000-0000-4000-8000-000000000000', name = arg('--name') ?? null;
+// A resumed session goes on under the id it had.
+const prompt = arg('-p') ?? '', sessionId = arg('--session-id') ?? arg('--resume') ?? '00000000-0000-4000-8000-000000000000', name = arg('--name') ?? null;
 const model = `claude-${arg('--model') ?? 'sonnet'}-fake`, cap = Number(arg('--max-budget-usd') ?? 1), cwd = process.cwd();
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } };

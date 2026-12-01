@@ -21,6 +21,11 @@ export async function writeState(state, facts, path = STATE_PATH) {
   await rename(tmp, path);
 }
 
+/** A JSON file, or null when it is missing or is not JSON. */
+export async function readJson(path) {
+  try { return JSON.parse(await readFile(path, 'utf8')); } catch { return null; }
+}
+
 /** Every line of a JSON-lines file that is JSON; no file is no line. */
 export async function readLines(path) {
   let text;

@@ -20,6 +20,12 @@ test('a session is given exactly these arguments', () => {
     '--output-format', 'stream-json', '--verbose', '--permission-mode', 'dontAsk', '--settings', '/private/settings.json', '--session-id', '11111111-1111-4111-8111-111111111111', '--name', 'amm-quant']);
 });
 
+test('a session of an exchange resumes the one it goes on with, under the same id', () => {
+  const args = sessionArgs({ ...spec, resume: true });
+  assert.deepEqual(args.slice(args.indexOf('--settings') + 2, args.indexOf('--name')), ['--resume', spec.sessionId]);
+  assert.ok(!args.includes('--session-id'));
+});
+
 test('its environment is only what is given: home, path, the token, the scrub, and what the configuration adds; never the launcher\'s own', () => {
   assert.deepEqual(sessionEnv({ home: '/Users/Jala', path: '/bin', token: 'tok', extra: { JALA_SIGNER_URL: 'http://127.0.0.1:9470', HOME: '/elsewhere', CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '0' } }),
     { JALA_SIGNER_URL: 'http://127.0.0.1:9470', HOME: '/Users/Jala', PATH: '/bin', CLAUDE_CODE_OAUTH_TOKEN: 'tok', CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1' });

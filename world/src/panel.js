@@ -1,20 +1,24 @@
 // The side panel: what an island holds when the king clicks it. A team island shows its figures, the way to its desk
-// page, its agents and its recaps; King's Rock the petitions, the decrees, pause and resume, the summons; the Tavern the conversation and a
-// box to speak; a touristic island who is visiting. Every button posts an order and shows that it was recorded; what
-// the panel shows of the land changes only when the state does.
+// page, its agents and its recaps; King's Rock the petitions, the contracts proposed to the signer, the decrees, pause and resume, the
+// summons; the Tavern the conversation and a box to speak; a touristic island who is visiting. Every button posts an
+// order and shows that it was recorded; what the panel shows of the land changes only when the state does. A contract's
+// answer is the one exception: it goes to the signer at once, and the book is asked again.
 
 import { island, facts } from './geo.js';
 import { dayTimeLabel } from './clock.js';
 import { pct, usd, DASH, agentLabel, speakerLabel, placeText, standing, escapeHtml as e, sessionLine } from './format.js';
+import { proposalsHtml, contractKey } from './proposals.js';
 
 export class Panel {
   /**
    * `root` is the <aside>; `post(order)` sends an order and resolves to the server's answer; `onOrder` hears what
-   * became of it; `openDesk(teamId)` opens a team's desk page.
+   * became of it; `openDesk(teamId)` opens a team's desk page; `books.load()` resolves to the teams' books (/api/book)
+   * and `books.answer(verb, contract)` to the server's answer to accepting or refusing a contract.
    */
-  constructor(root, { post, onOrder, openDesk }) {
-    this.root = root; this.body = root.querySelector('#panel-body'); this.post = post; this.onOrder = onOrder; this.openDesk = openDesk;
+  constructor(root, { post, onOrder, openDesk, books }) {
+    this.root = root; this.body = root.querySelector('#panel-body'); this.post = post; this.onOrder = onOrder; this.openDesk = openDesk; this.books = books;
     this.islandId = null; this.cache = {}; this.orders = []; this.state = null; this.scene = null; this.judge = null;
+    this.book = null; this.answering = new Set(); this.bookProblem = null;
     root.querySelector('#panel-close').addEventListener('click', () => this.close());
     this.body.addEventListener('click', (ev) => this.click(ev));
     this.body.addEventListener('keydown', (ev) => {
@@ -30,6 +34,7 @@ export class Panel {
     this.body.innerHTML = this.skeleton();
     this.body.scrollTop = 0;
     if (this.state) this.update(this.state, this.scene, this.judge);
+    if (island(islandId).kind === 'king') this.loadBook();
     if (at) this.body.querySelector(`[data-live="${at}"]`)?.parentElement.scrollIntoView();
   }
   close() { this.islandId = null; this.root.hidden = true; }
@@ -48,6 +53,7 @@ export class Panel {
       const teams = Object.entries(this.state?.teams ?? {});
       return `${head}
         <section><h3>Petitions</h3><div data-live="petitions"></div></section>
+        <section><h3>Proposals</h3><p class="quiet">Contracts the teams proposed to the signer.</p><div data-live="proposals"></div></section>
         <section><h3>The teams</h3>${teams.map(([id, t]) => `
           <div class="box"><div data-live="team-${e(id)}"></div>
             <textarea data-decree="${e(id)}" rows="2" maxlength="600" placeholder="A decree to ${e(t.name)}: it reads it at its next session"></textarea>
@@ -157,6 +163,7 @@ export class Panel {
       const decrees = s.decrees.filter((d) => d.team === id).slice(-2).reverse();
       this.live(`decrees-${id}`, decrees.map((d) => this.decree(d)).join(''));
     }
+    this.showBook();
     const sm = s.tavern.summons;
     this.live('summons', sm ? `<p>Summoned ${e(this.when(sm.time))}: ${e(sm.teams.map((t) => s.teams[t]?.name ?? t).join(' and '))}${sm.topic ? `, on “${e(sm.topic)}”` : ''}.</p>` : '<p class="quiet">No summons in force.</p>');
   }
@@ -184,9 +191,32 @@ export class Panel {
     this.live('postcards', cards.length ? cards.map((p) => `<p class="decree">“${e(p.text)}”<br><small>${e(speakerLabel(p.agent, s.agents, facts.king))} · ${e(this.when(p.time))}${p.simulated ? ' · simulated' : ''}</small></p>`).join('') : '<p class="quiet">None yet.</p>');
   }
 
+  showBook() {
+    if (this.isOpen && island(this.islandId).kind === 'king') this.live('proposals', proposalsHtml(this.book, { answering: this.answering, problem: this.bookProblem }));
+  }
+
+  async loadBook() {
+    try { this.book = await this.books.load(); } catch { this.book = { problem: 'the server did not answer' }; }
+    this.showBook();
+  }
+
+  /** Accept or refuse a team's contract at the signer, then ask for the book again. */
+  async answerContract(verb, { team, chain, address }) {
+    const contract = { team, chain, address }, key = contractKey(contract);
+    if (this.answering.has(key)) return;
+    this.answering.add(key); this.bookProblem = null; this.showBook();
+    try {
+      const answer = await this.books.answer(verb, contract);
+      if (!answer.ok) this.bookProblem = `Not done: ${(answer.problems ?? [answer.error ?? 'refused']).join('; ')}`;
+    } catch { this.bookProblem = 'Not done: the server did not answer'; }
+    this.answering.delete(key);
+    await this.loadBook();
+  }
+
   click(ev) {
     const button = ev.target.closest('button[data-act]');
     if (button?.dataset.act === 'desk') this.openDesk(button.dataset.team);
+    else if (button?.dataset.act.startsWith('contract-')) this.answerContract(button.dataset.act.slice('contract-'.length), button.dataset);
     else if (button) this.act(button.dataset.act, button.dataset);
   }
 

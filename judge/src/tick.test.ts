@@ -17,7 +17,7 @@ const USDC = base('USDC').tokens.base!.address.toLowerCase();
 const feedOf = (key: string) => { const p = key === 'USDC' ? { feed: '0x7e860098F58bBFC8648a4311b374B1D669a2bc6B' } : base(key).price as { feed: string }; return p.feed.toLowerCase(); };
 
 let dir: ReturnType<typeof tempDir>, world: World, places: { ownerDir: string; landDir: string }, asked: string[];
-let ethUsd = 2000, pausedNow = false, ownerKnown = true;
+let ethUsd = 2000, pausedNow = false, ownerKnown = true, zerion: { status?: number; body: unknown } | undefined;
 
 function run(iso: string) {
   world.now = Date.parse(iso);
@@ -27,6 +27,7 @@ function run(iso: string) {
 let node: ReturnType<typeof fakeNode>;
 const fetcher = fakeFetch((url, init) => {
   if (url.startsWith('https://api.hyperliquid.xyz')) return { body: {} };
+  if (url.startsWith('https://api.zerion.io/')) { asked.push('zerion'); return zerion; }
   asked.push(`${init?.method} ${new URL(url).pathname}`);
   if (url.endsWith('/v1/owner/address')) return ownerKnown ? { body: { owner: OWNER } } : { status: 404, body: { error: 'no such route' } };
   if (url.endsWith('/v1/amm/address')) return { body: { address: W } };
@@ -56,6 +57,7 @@ beforeEach(() => {
   ethUsd = 2000;
   pausedNow = false;
   ownerKnown = true;
+  zerion = undefined;
   node = fakeNode();
   world = node.world;
   world.calls[`${feedOf('USDC')}:latestRoundData`] = () => [1n, 99_990_000n, 0n, 0n, 1n];
@@ -138,5 +140,40 @@ describe('the judge\'s reading', () => {
     const amm = judged().teams['amm']!;
     expect(amm['value']).toBeNull();
     expect((amm['problems'] as string[]).some((p) => p.startsWith('the logs of Base could not be searched'))).toBe(true);
+  });
+
+  it('asks Zerion, when the owner gave a key, for what it cannot value itself, and marks it; without Zerion that value is unknown', async () => {
+    const keyFile = join(places.ownerDir, 'zerion.key');
+    writeFileSync(keyFile, 'k');
+    chmodSync(keyFile, 0o600);
+    const held = (type: string, dapp: string | null, symbol: string, address: string | null, quantity: number, value: number) => ({
+      attributes: { position_type: type, quantity: { float: quantity }, value, fungible_info: { symbol, implementations: [{ chain_id: 'base', address }] } },
+      relationships: { chain: { data: { id: 'base' } }, ...(dapp ? { dapp: { data: { id: dapp } } } : {}) },
+    });
+    // The wallet's USDC and ETH, which the judge reads itself, and 40 USDC in a Morpho vault, which it does not.
+    zerion = { body: { data: [held('wallet', null, 'USDC', USDC, 100, 99.9), held('wallet', null, 'ETH', null, 0.01, 20), held('deposit', 'morpho', 'USDC', USDC, 40, 39.96)] } };
+    await run('2026-11-30T18:00:05Z');
+    let amm = judged().teams['amm']!;
+    expect(amm['value']).toBeCloseTo(99.99 + 20 + 40 * 0.9999, 6);
+    expect(amm['fromZerion']).toBe(1);
+    expect(amm['positions']).toContainEqual({ chain: 'base', protocol: 'morpho', what: 'USDC deposit', amount: 40, usd: expect.closeTo(40 * 0.9999, 9), source: 'zerion' });
+    expect((amm['positions'] as { source: string }[]).filter((p) => p.source === 'judge')).toHaveLength(2);
+
+    zerion = { status: 429, body: {} };
+    await run('2026-11-30T19:00:00Z');
+    amm = judged().teams['amm']!;
+    expect(amm['value']).toBeNull();
+    expect((amm['problems'] as string[]).some((p) => p.startsWith('Zerion did not answer, and the last value leaned on it'))).toBe(true);
+    expect(asked.filter((a) => a === 'zerion')).toHaveLength(2);
+  });
+
+  it('asks nothing of Zerion with a key other accounts can read, and says so', async () => {
+    writeFileSync(join(places.ownerDir, 'zerion.key'), 'k');
+    chmodSync(join(places.ownerDir, 'zerion.key'), 0o644);
+    await run('2026-11-30T18:00:05Z');
+    const amm = judged().teams['amm']!;
+    expect(amm['value']).toBeCloseTo(99.99 + 20, 6);
+    expect(amm['problems']).toContain('zerion.key cannot be read, or other accounts can read it (chmod 600): nothing is asked of Zerion');
+    expect(asked).not.toContain('zerion');
   });
 });

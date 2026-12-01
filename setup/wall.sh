@@ -4,7 +4,7 @@
 # The wall on the Mac's own network. Every account on a Mac can reach every service that listens on 127.0.0.1, so
 # without this the agents' account could reach the live desks' local database and the tunnels to their droplet.
 # This tells the system's firewall (pf) that the jala account may open local connections only to what is its own:
-# the signer, the two teams' databases, the map, a range of ports kept for the teams' own programs and tests, and
+# the signer, the two teams' databases, a range of ports kept for the teams' own programs and tests, and
 # the ports the system hands out by itself (Claude Code's sandbox passes an agent's commands through a local proxy on
 # one of those; none of the live desks' ports is among them). Everything else on this Mac is closed to it. Its access to the internet is not changed.
 #
@@ -30,14 +30,13 @@ cat > "$RULES" <<RULES_END
 # Jala Land: what the jala account (uid $JALA_UID) may reach on this Mac itself.
 #   9470          the signer
 #   5541, 5542    the two teams' own databases
-#   4100          the map
 #   20000:29999   the teams' own programs and tests
 #   49152:65535   ports the system assigns by itself: the proxy of Claude Code's sandbox listens on one
 # Only the OPENING of a connection is judged (flags S/SA: the first packet and no other), and no state is kept. A rule
 # on every packet would also stop the answers of the account's own listeners, such as the sandbox's proxy, since on
 # the loopback an answer is one more packet going out from this account.
 block return out quick on lo0 proto tcp from any to any port { $KEPT_CLOSED } flags S/SA user $JALA_UID
-pass out quick on lo0 proto tcp from any to any port { 9470, 5541, 5542, 4100, 20000:29999, 49152:65535 } flags S/SA no state user $JALA_UID
+pass out quick on lo0 proto tcp from any to any port { 9470, 5541, 5542, 20000:29999, 49152:65535 } flags S/SA no state user $JALA_UID
 block return out quick on lo0 proto tcp from any to any flags S/SA user $JALA_UID
 block return out quick on lo0 proto udp from any to any user $JALA_UID
 RULES_END

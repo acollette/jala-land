@@ -21,6 +21,15 @@ describe('a wallet\'s value', () => {
     expect(a.problems).toEqual(['WETH/USDC on base: no price for WETH']);
   });
 
+  it('takes Zerion\'s price only where the judge has none, and marks what is Zerion\'s', () => {
+    const odd: Piece = { chain: 'base', protocol: 'uniswap-v4', what: 'ODD/USDC', amount: null, parts: [{ key: 'base:0x00000000000000000000000000000000000000cc', units: 3 }, { key: 'base:USDC', units: 10 }] };
+    const vault: Piece = { chain: 'base', protocol: 'morpho', what: 'USDC deposit', amount: 40, parts: [{ key: 'base:USDC', units: 40 }], zerion: true };
+    const a = assemble([usdc, odd, vault], { 'base:USDC': 1 }, undefined, { 'base:USDC': 0.5, 'base:0x00000000000000000000000000000000000000cc': 2 });
+    expect(a.positions.map((p) => [p.usd, p.source])).toEqual([[100, 'judge'], [16, 'zerion'], [40, 'zerion']]);
+    expect(a.value).toBe(156);
+    expect(a.zerion).toEqual(['base:0x00000000000000000000000000000000000000cc', 'base:USDC']);
+  });
+
   it('is zero for a wallet that holds nothing', () => {
     expect(assemble([], {}).value).toBe(0);
   });

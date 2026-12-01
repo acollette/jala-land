@@ -14,6 +14,8 @@ export interface Point {
   px: Record<string, number>;
   /** The mark of the team's benchmark kind at that reading, or null. */
   mark: number | null;
+  /** The keys whose figure was Zerion's at that reading (holdings.ts); absent from readings kept before Zerion. */
+  zerion?: string[];
 }
 
 /** A figure of the market read with each reading: Aave v3's normalized income of one reserve. */
@@ -23,13 +25,15 @@ export interface Kind { name: string; mark?: Mark; growth(start: Point, end: Poi
 
 export const KINDS: Readonly<Record<string, Kind>> = {
   // What the wallet held at the start, every position as its tokens then, left alone and valued at the end's prices.
+  // Zerion prices only what is held: a token whose figure was Zerion's at the start and that is gone from its answer
+  // at the end is carried at its start price.
   'hold-start-of-day': {
     name: 'holding what the wallet held at the start of the day',
     growth(start, end) {
       let then = 0, now = 0;
       for (const [key, units] of Object.entries(start.units)) {
         if (units === 0) continue;
-        const a = start.px[key], b = end.px[key];
+        const a = start.px[key], b = end.px[key] ?? (start.zerion?.includes(key) ? a : undefined);
         if (a === undefined || b === undefined) return null;
         then += units * a;
         now += units * b;

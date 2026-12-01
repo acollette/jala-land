@@ -75,6 +75,10 @@ A line marked (default) was chosen by Claude because the owner had not spoken; t
   owner can watch it live; night work runs from the evening to the morning.
 - 2026-11-30. The tavern and the sailing trips are real conversations between the agents, a bounded number of rounds
   on a small model. A visit to a touristic island is an animation and a one-paragraph postcard written by the visitor.
+- 2026-12-01. Within a work turn an agent may ask a teammate a question; the teammate is woken at once to answer and
+  the asker resumes, at most twice a turn.
+- 2026-12-01. A team's program may wake its decider for a short session when something matters, a few times a day at
+  most; every session starts with the team's latest figures from the judge.
 
 ## The owner's place
 
@@ -88,6 +92,10 @@ A line marked (default) was chosen by Claude because the owner had not spoken; t
   the owner's browser.
 - 2026-11-30. The wallets are funded only once the judge runs, since the judge is what pauses a team under 75 %.
 - 2026-11-30. The owner's rules of modular and simple code hold in the teams' repositories too, given by decree.
+- 2026-12-01. The judge values what it knows itself and asks Zerion for the rest; every figure from Zerion is marked
+  as such.
+- 2026-12-01. The owner accepts or refuses a team's proposed contract with one click on the map; the map takes POSTs
+  only from its own page, and the agents' account cannot reach it.
 
 ## The code
 
@@ -104,6 +112,8 @@ A line marked (default) was chosen by Claude because the owner had not spoken; t
 - 2026-11-30. The four agents together use about a quarter of the weekly allowance. Each team has a daily allowance,
   and all agents stop when the owner's own room is at risk.
 - 2026-11-30. A team chooses the model and the effort of its own sessions, within its allowance.
+- 2026-12-01. The owner fixes the models instead: Opus at medium effort for work and the close, Sonnet at the tavern
+  (setup/launcher.json). A team's own wish now applies only where the owner set nothing.
 - 2026-11-30. Everything starts on this Mac and stays easy to move to another machine.
 - 2026-11-30. (default) The team repositories are local git repositories. Nothing is pushed to GitHub until the owner
   asks.

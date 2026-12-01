@@ -35,10 +35,20 @@ export const short = (hex) => (typeof hex === 'string' && hex.length > 14 ? `${h
 /** What the wallet made of what the king put in, as a fraction; null when either is unknown. */
 export const sinceFunded = (value, funded) => (isNumber(value) && isNumber(funded) && funded > 0 ? value / funded - 1 : null);
 
-/** The address of a transaction on its chain's explorer (facts.json `chains`), or null. */
-export function txUrl(chain, hash) {
+/** A chain's explorer as facts.json `chains` gives it, or null. */
+function explorerOf(chain) {
   const explorer = list(facts.chains).find((c) => c.name === chain)?.explorer;
-  return typeof explorer === 'string' && /^https:\/\//.test(explorer) && isHash(hash) ? `${explorer.replace(/\/$/, '')}/tx/${hash}` : null;
+  return typeof explorer === 'string' && /^https:\/\//.test(explorer) ? explorer.replace(/\/$/, '') : null;
+}
+/** The address of a transaction on its chain's explorer, or null. */
+export function txUrl(chain, hash) {
+  const explorer = explorerOf(chain);
+  return explorer && isHash(hash) ? `${explorer}/tx/${hash}` : null;
+}
+/** The page of a contract or a wallet on its chain's explorer, or null. */
+export function addressUrl(chain, address) {
+  const explorer = explorerOf(chain);
+  return explorer && typeof address === 'string' && /^0x[0-9a-fA-F]{40}$/.test(address) ? `${explorer}/address/${address}` : null;
 }
 
 /** The sentence the page shows when the judge's file could not be had, by the server's answer (0: no answer). */
@@ -127,9 +137,11 @@ export function kingHtml(teamId, team, judge, now) {
 
   const positions = list(j.positions).filter((p) => p && typeof p === 'object')
     .sort((a, b) => String(a.chain).localeCompare(String(b.chain)) || String(a.protocol).localeCompare(String(b.protocol)) || (b.usd ?? -Infinity) - (a.usd ?? -Infinity));
-  out.push('<h4>Positions</h4>', positions.length ? `<table class="figures positions"><tr><th>chain · protocol</th><th>what</th><th>amount</th><th>dollars</th></tr>${positions.map((p, k) => {
+  // A position the judge could not value itself is valued by Zerion's API, and says so.
+  const byZerion = positions.filter((p) => p.source === 'zerion').length;
+  out.push('<h4>Positions</h4>', byZerion ? `<p class="quiet">${byZerion} of them valued by Zerion, not read from the chain by the judge.</p>` : '', positions.length ? `<table class="figures positions"><tr><th>chain · protocol</th><th>what</th><th>amount</th><th>dollars</th></tr>${positions.map((p, k) => {
     const where = `${p.chain ?? DASH} · ${p.protocol ?? DASH}`, same = k > 0 && `${positions[k - 1].chain ?? DASH} · ${positions[k - 1].protocol ?? DASH}` === where;
-    return `<tr><td class="${same ? 'quiet' : ''}">${same ? '〃' : e(where)}</td><td>${e(p.what ?? DASH)}</td><td>${amount(p.amount)}</td><td>${usd(p.usd)}</td></tr>`;
+    return `<tr><td class="${same ? 'quiet' : ''}">${same ? '〃' : e(where)}</td><td>${e(p.what ?? DASH)}${p.source === 'zerion' ? ' <span class="tag">valued by Zerion</span>' : ''}</td><td>${amount(p.amount)}</td><td>${usd(p.usd)}</td></tr>`;
   }).join('')}</table>` : '<p class="quiet">The judge found no position.</p>');
 
   const sends = list(j.sends).filter((s) => s && typeof s === 'object');

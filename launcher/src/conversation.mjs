@@ -13,6 +13,22 @@ const iso = (ms) => new Date(ms).toISOString();
  */
 export const notebook = (state) => (state.launcher ??= { since: state.updatedAt, talk: null, talked: [], sentHome: null });
 
+/**
+ * Tell an agent something at the top of its next session (a question not passed on, a wake refused): kept in the
+ * notebook (state.launcher.notices) until then, the latest one `about` each thing.
+ */
+export function tell(state, agentId, about, text) {
+  const notices = (notebook(state).notices ??= {});
+  notices[agentId] = { ...notices[agentId], [about]: text };
+}
+
+/** What an agent is to be told, once, or null. */
+export function noticeOf(state, agentId) {
+  const notices = notebook(state).notices, said = Object.values(notices?.[agentId] ?? {});
+  if (notices) delete notices[agentId];
+  return said.length ? said.join(' ') : null;
+}
+
 /** The id of the talk a summons calls for. */
 export const summonsTalk = (state) => (state.tavern.summons ? `summons@${state.tavern.summons.time}` : null);
 

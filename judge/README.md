@@ -15,8 +15,8 @@ Every hour, and at every close of the day, the judge reads each team's wallet on
 
 Each token is priced the way the desks price it, with the frozen copy of their code: Chainlink feeds and Hyperliquid's
 mids, a stock token at its multiplier. A dollar stablecoin is priced at its market price, not at par: USDC, USDT and
-USDe from Chainlink's feeds on Base (`src/market.ts`). If anything held cannot be read or priced, the wallet's value is
-null and `problems` says why; it is never a smaller number.
+USDe from Chainlink's feeds on Base (`src/market.ts`). If anything held cannot be read or priced, by the judge or by
+Zerion (below), the wallet's value is null and `problems` says why; it is never a smaller number.
 
 It then writes three things:
 
@@ -34,6 +34,28 @@ been above the line again.
 
 A signer that does not answer is not a reason to stop: the teams are then reported with null figures and a problem
 that says so. The judge stops only when its configuration, rpc.json or the land's facts cannot be read.
+
+## What Zerion fills
+
+What the judge values itself is stated once, in `src/coverage.ts`: on each chain it reads, the gas coin and the
+registry's tokens in the wallet, and Aave v3 and Uniswap v3 and v4 where the registry names their contracts. When the
+owner gives a Zerion key (`~/.jala-land-owner/zerion.key`, mode 600), the judge also asks Zerion's API for each
+wallet's positions, once a reading, one request at a time and at least 1.1 s apart, and takes from its answer
+(`src/gaps.ts`) only what lies outside that coverage:
+
+- every position Zerion lists on a chain of the land that the judge does not read itself: a token the registry does
+  not know, a deposit, stake, lock or reward in another protocol, Aave or Uniswap where the registry names no contract,
+  anything on a land chain without an RPC address; each counted as its token, a loan against it;
+- a price for each token Zerion lists, used only where the judge has none (a token the registry does not know, inside
+  one of the judge's own ranges or Aave positions; a feed that failed).
+
+Zerion's entries for what the judge reads itself (its wallet tokens, its gas coin, its Aave and Uniswap positions) are
+left out, so nothing is counted twice. Every position Zerion saw, or that the judge priced with Zerion's price, has
+`source: "zerion"` in judge.json, and the desk page says "valued by Zerion" beside it.
+
+If Zerion does not answer (its limit, the network, an answer not as expected), it is not asked again that hour. A
+wallet whose last known value had a figure from Zerion is then unknown; one whose last value was all the judge's own
+keeps the judge's value, and `problems` says that Zerion did not answer. Without a key nothing is asked of Zerion.
 
 ## The frozen copy
 
@@ -61,8 +83,9 @@ Each takes `--land <dir>` (default `/Users/Shared/jala-land/land`) and `--owner-
 ## Its configuration
 
 The judge needs no configuration of its own. It reads the RPC addresses from `~/.jala-land-owner/rpc.json`, shared
-with the signer (`{ "<chain name>": "<url>" }`); a chain of the land without an address there is not valued, and every
-team says so. It asks the signer for the owner's address (`GET /v1/owner/address`) at each reading, with the owner's
+with the signer (`{ "<chain name>": "<url>" }`); a chain of the land without an address there is not read by the judge
+(only Zerion, when it has a key, values what is on it), and every team says so. The Zerion key, optional, is
+`~/.jala-land-owner/zerion.key`, readable by the owner alone; the judge refuses one that other accounts can read. It asks the signer for the owner's address (`GET /v1/owner/address`) at each reading, with the owner's
 token from `~/.jala-land-owner/signer/tokens/owner.token`, where setup/signer.sh writes it. Without that address the
 owner's flows are unknown: what he put in is null and the hour is not valued, and the search for flows resumes from
 the same block once the signer answers.
@@ -101,7 +124,9 @@ price of the first reading that prices its token.
 The benchmark is a rule attached to the kind facts.json names for the team, never to the team:
 
 - `hold-start-of-day`: the tokens the wallet held at the day's start, every position counted as its tokens then and
-  a debt against its token, valued at the day's end prices, against their value at the start.
+  a debt against its token, valued at the day's end prices, against their value at the start. A position Zerion
+  filled counts the same way, as its token. Zerion prices only what is still held, so a token whose figure was
+  Zerion's at the start and that is gone from its answer at the end is carried at its start price.
 - `aave-v3-usdc-base`: the growth over the day of Aave v3's normalized income of USDC on Base, read with every
   reading.
 
@@ -128,22 +153,24 @@ readings it kept; if no reading stood near the close, the line is written withou
 - A native deposit made in an hour when the wallet also sent a transaction: it is counted as the team's gain. The
   owner should send the gas coin before the team starts trading, or in a quiet hour.
 - Native coin already in a wallet that had sent transactions before the judge's first reading.
-- A deposit or withdrawal of a token the registry does not know (such a token is not valued either: the value is
-  then null).
+- A deposit or withdrawal of a token the registry does not know: such a token is valued through Zerion, but its move
+  is counted as the team's gain or loss.
 - Anything sent to the wallet by someone else than the owner, apart from native coin while the wallet is quiet, which
   is counted as a deposit.
-- Aave on Ethereum and Arbitrum, and Uniswap off Base: the frozen registry names their contracts on Base (and Robinhood
-  Chain, which is not a chain of the land). Positions held there are not seen, and the value is short by them.
+- Without a Zerion key: Aave on Ethereum and Arbitrum, Uniswap off Base, other protocols (Morpho, Pendle, Aerodrome,
+  Metric and the rest), tokens the registry does not know, and tokens on a chain without an address in rpc.json. A
+  position there is missing from the value, except where it leaves a token of the registry in the wallet.
+- With a key, what Zerion itself does not list, and a position of the judge's own protocols that it does not find
+  (a Uniswap NFT staked away from the wallet): Zerion's entries for those protocols are left out as the judge's.
+- In an hour when Zerion does not answer, a position it alone sees in a wallet whose last value had none from it.
+- Anything on a chain that is not one of the land's.
 - Hyperliquid: the frozen NAV reads the desks' hedge account through their venue code, which the judge does not carry.
   Money sent there is gone from the value until it comes back.
-- Other protocols: Morpho, Pendle, Aerodrome, Metric and the rest are not read. A position in one of them is missing
-  from the value, except where it leaves a token of the registry in the wallet.
-- Tokens on a chain without an address in rpc.json, and chains the frozen registry does not know.
 
 ## Working on it
 
-`pnpm check` runs the typecheck and the tests. The tests use a fake node (`src/testkit.ts`) and a fake signer in
-temporary folders: no network, no key, nothing under the home folder. `pnpm install` also links the frozen copy's two
+`pnpm check` runs the typecheck and the tests. The tests use a fake node (`src/testkit.ts`), a fake signer and a fake
+Zerion in temporary folders: no network, no key, nothing under the home folder. `pnpm install` also links the frozen copy's two
 packages to viem (their `node_modules`, which git ignores).
 
 | File | What it is |
@@ -153,5 +180,7 @@ packages to viem (their `node_modules`, which git ignores).
 | `config.ts`, `land.ts`, `state.ts` | the configuration and the facts; judge.json and verdicts.jsonl; the judge's state |
 | `signer.ts` | the client of the signer |
 | `chain.ts`, `scan.ts`, `value.ts`, `positions.ts`, `abis.ts` | the chains read: clients, logs, the wallet, the positions |
+| `zerion.ts` | the client of Zerion's API |
 | `frozen.ts` | the one way into the frozen copy |
+| `coverage.ts`, `gaps.ts` | what the judge values itself, and what Zerion fills (pure) |
 | `holdings.ts`, `lp.ts`, `market.ts`, `flows.ts`, `benchmarks.ts`, `periods.ts`, `calendar.ts`, `pause.ts`, `report.ts` | pure logic, each with its tests |

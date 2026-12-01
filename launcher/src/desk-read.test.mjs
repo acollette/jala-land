@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyLand, validateState, VIEW_SHAPE } from '../../land/index.mjs';
 import { testFacts } from './testing.mjs';
-import { parseWish, parseRecap, parsePetition, parseView, mergeRecaps, addTalkSummary, mergePetitions, decreeFile, decreePath, NO_WISH } from './desk-read.mjs';
+import { parseWish, parseRecap, parsePetition, parseView, parseAsk, parseAnswer, parseWake, mergeRecaps, addTalkSummary, mergePetitions, decreeFile, decreePath, NO_WISH, ASK_MAX, WAKE_MAX } from './desk-read.mjs';
 
 const facts = testFacts(), T = Date.parse('2026-12-01T18:05:00Z'), [team] = facts.teams.map((t) => t.id);
 
@@ -28,6 +28,21 @@ test('a team\'s view is what view.json says, cut to the land\'s sizes; one that 
   const bad = [{ ...good, updatedAt: 'yesterday' }, { ...good, summary: 3 }, { ...good, positions: [{ chain: 'base' }] }, { ...good, positions: [position, null] }, { ...good, watching: [1] }, { ...good, watching: undefined }];
   for (const b of bad) assert.equal(parseView(JSON.stringify(b)), null, JSON.stringify(b));
   for (const b of ['', '{ half', 'null', '[]', '"view"']) assert.equal(parseView(b), null, b);
+});
+
+test('a question is { to, text } and an answer { text }, cut to their length; anything else is null', () => {
+  assert.deepEqual(parseAsk('{ "to": " asset-manager ", "text": "Is the hedge on?", "more": 1 }'), { to: 'asset-manager', text: 'Is the hedge on?' });
+  assert.equal(parseAsk(JSON.stringify({ to: 'q', text: 'x'.repeat(5000) })).text.length, ASK_MAX);
+  for (const bad of ['', '{ half', 'null', '[]', '"ask"', '{ "to": "q" }', '{ "to": "", "text": "a" }', '{ "to": "q", "text": "  " }', '{ "to": 3, "text": "a" }']) assert.equal(parseAsk(bad), null, bad);
+  assert.equal(parseAnswer('{ "text": " Yes, since noon. " }'), 'Yes, since noon.');
+  assert.equal(parseAnswer(JSON.stringify({ text: 'y'.repeat(5000) })).length, ASK_MAX);
+  for (const bad of [null, '', '{ half', '{ "text": 1 }', '{ "answer": "yes" }', '[]']) assert.equal(parseAnswer(bad), null, String(bad));
+});
+
+test('a call for a wake is { reason }, cut to its length; anything else is null', () => {
+  assert.equal(parseWake('{ "reason": " Out of range. " }'), 'Out of range.');
+  assert.equal(parseWake(JSON.stringify({ reason: 'r'.repeat(5000) })).length, WAKE_MAX);
+  for (const bad of [null, '', '{ half', '{ "reason": 1 }', '{ "reason": "  " }', '{ "text": "wake" }', '["x"]']) assert.equal(parseWake(bad), null, String(bad));
 });
 
 test('a recap is read by its three headings, however they are marked, and kept as written', () => {

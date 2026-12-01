@@ -1,9 +1,11 @@
 /**
  * One reading of the land, the judge's only step: read every team's wallet, find the owner's flows since the last
  * reading, ask the 75 % pause where it is due, write the closed days' (and weeks') verdicts and the day's running
- * figures, then judge.json and the state. A team the signer does not name is reported empty; nothing stops the judge
- * but a configuration it cannot read.
+ * figures, then judge.json and the state. What the judge cannot value itself it asks of Zerion, when the owner gave a
+ * key (gaps.ts). A team the signer does not name is reported empty; nothing stops the judge but a configuration it
+ * cannot read.
  */
+import { existsSync } from 'node:fs';
 import type { Address } from 'viem';
 import { kindOf, type Mark } from './benchmarks.js';
 import { brief } from './brief.js';
@@ -12,6 +14,7 @@ import { blockAtTime, clientsFor, servedChains } from './chain.js';
 import { filesOf, parseRpc, privateFile, readConfig, readJson, type Places } from './config.js';
 import { addFlows, fundedOf, journalFlows, nativeInflow, ownerFlows, priceFlows, type Unpriced } from './flows.js';
 import { ASSET_LIST, CHAINS, readPrices, type ChainKey, type Clients } from './frozen.js';
+import { fillGaps, type Fill } from './gaps.js';
 import { appendVerdicts, readFacts, writeJudge } from './land.js';
 import { priceable, withUnpriced } from './market.js';
 import { pauseStep } from './pause.js';
@@ -21,6 +24,7 @@ import { transferMoves, v4Received } from './scan.js';
 import { signerClient } from './signer.js';
 import { KEEP_MS, freshTeam, prune, readState, writeState, type Kept } from './state.js';
 import { readMark, readWallet } from './value.js';
+import { zerionClient, type Zerion } from './zerion.js';
 
 export interface Deps {
   places: Places;
@@ -65,6 +69,11 @@ export async function tick(d: Deps): Promise<Done> {
     if (m && !marks.has(markKey(m))) marks.set(markKey(m), await readMark(clients, m).catch((e: unknown) => `the benchmark's mark could not be read: ${brief(e)}`));
   }
 
+  // Zerion, for what the judge cannot value itself, when the owner gave a key. The error would name the key's file:
+  // the sentence says what to do instead.
+  let zerion: Zerion | null = null;
+  try { if (existsSync(files.zerionKey)) zerion = zerionClient({ key: privateFile(files.zerionKey), fetcher }); } catch { landProblems.push('zerion.key cannot be read, or other accounts can read it (chmod 600): nothing is asked of Zerion'); }
+
   const reports: Record<string, TeamReport> = {}, done: Done = { at: now(), teams: {}, lines: 0 };
   for (const team of facts.teams) {
     const kind = kindOf(team.benchmark), view = await signer.view(team.id);
@@ -94,7 +103,17 @@ export async function tick(d: Deps): Promise<Done> {
       }
     }));
 
-    const reading = await readWallet({ clients, heads, wallet, prices, v4Ids: Object.fromEntries(Object.entries(ts.v4).map(([k, ids]) => [k, ids.map(BigInt)])), now });
+    // Zerion's word on what the judge cannot value itself. A wallet whose last known value leaned on Zerion holds
+    // something only Zerion sees: while Zerion does not answer, its value is unknown.
+    let fill: Fill | undefined, zerionDown = false;
+    const leaned = Boolean(ts.points.findLast((p) => p.value !== null)?.zerion?.length);
+    if (zerion) {
+      try { fill = fillGaps(await zerion.positions(wallet), served.chains, facts.chains.map((c) => c.name)); } catch (e) {
+        zerionDown = true;
+        problems.push(leaned ? `Zerion did not answer, and the last value leaned on it, so the value is not known: ${brief(e)}` : `Zerion did not answer, so anything the judge cannot value itself is left out of this hour: ${brief(e)}`);
+      }
+    }
+    const reading = await readWallet({ clients, heads, wallet, prices, v4Ids: Object.fromEntries(Object.entries(ts.v4).map(([k, ids]) => [k, ids.map(BigInt)])), fill, now });
     for (const [k, n] of Object.entries(reading.native)) {
       const f = nativeInflow(k, ts.points.findLast((p) => p.native[k])?.native[k], n, reading.at, CHAINS[k as ChainKey].gas.decimals);
       if (f) found.push(f);
@@ -104,12 +123,13 @@ export async function tick(d: Deps): Promise<Done> {
 
     const mark = kind?.mark ? marks.get(markKey(kind.mark)) ?? null : null;
     if (typeof mark === 'string') problems.push(mark);
-    const point: Kept = { at: reading.at, value: unsearched.length ? null : reading.value, units: reading.units, px: reading.px, mark: typeof mark === 'number' ? mark : null, native: reading.native };
+    const point: Kept = { at: reading.at, value: unsearched.length || (zerionDown && leaned) ? null : reading.value, units: reading.units, px: reading.px, mark: typeof mark === 'number' ? mark : null, zerion: reading.zerion, native: reading.native };
     ts.points = prune([...ts.points, point], now());
     const funded = typeof owner === 'string' ? fundedOf(ts.flows) : null;
     if (funded === null && typeof owner === 'string') problems.push('a flow of the owner has no price yet, so what he put in is not known');
 
-    const p = pauseStep({ value: point.value, funded, paused: view.paused, asked: ts.asked });
+    // An hour Zerion did not answer may leave out what only it sees: never a reason to pause.
+    const p = pauseStep({ value: zerionDown ? null : point.value, funded, paused: view.paused, asked: ts.asked });
     ts.asked = p.asked;
     let paused = view.paused;
     if (p.ask) {
@@ -120,7 +140,7 @@ export async function tick(d: Deps): Promise<Done> {
     const running = runningFigures({ points: ts.points, flows: ts.flows, kind }, facts.clock, dayOf(facts.clock, now()));
     reports[team.id] = {
       address: wallet, paused, valuedAt: new Date(reading.at).toISOString(), value: point.value, funded,
-      positions: reading.positions, series: seriesOf(ts.points, now()), benchmark: { kind: team.benchmark, name: kind?.name ?? null },
+      positions: reading.positions, fromZerion: reading.positions.filter((x) => x.source === 'zerion').length, series: seriesOf(ts.points, now()), benchmark: { kind: team.benchmark, name: kind?.name ?? null },
       sends: sendsOf(view.journal, view.labels, (id) => facts.chains.find((c) => c.id === id)?.name ?? null),
       problems: [...new Set([...problems, ...reading.problems, ...(running?.problems ?? [])])],
     };

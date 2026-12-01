@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { facts } from './facts.for-tests.mjs';
 import { DASH } from './format.js';
-import { when, amount, short, sinceFunded, txUrl, judgeProblem, deskInHash, seriesChart, pointAt, headHtml, kingHtml, viewHtml, allowanceHtml } from './desk.js';
+import { when, amount, short, sinceFunded, txUrl, addressUrl, judgeProblem, deskInHash, seriesChart, pointAt, headHtml, kingHtml, viewHtml, allowanceHtml } from './desk.js';
 
 const [team] = facts.teams, [chain] = facts.chains, HASH = `0x${'ab'.repeat(32)}`, ADDRESS = `0x${'12'.repeat(20)}`;
 const NOW = Date.parse('2026-12-01T12:00:00Z'), hours = (n) => new Date(NOW - n * 3600000).toISOString();
@@ -31,6 +31,8 @@ test('a transaction is linked to its chain\'s explorer as the facts give it, and
   assert.equal(txUrl('moon', HASH), null);
   assert.equal(txUrl(chain.name, '0x12'), null);
   assert.equal(txUrl(chain.name, `${HASH}"><script>`), null);
+  assert.equal(addressUrl(chain.name, ADDRESS), `${chain.explorer}/address/${ADDRESS}`);
+  assert.deepEqual([addressUrl('moon', ADDRESS), addressUrl(chain.name, '0x12'), addressUrl(chain.name, `${ADDRESS}"><script>`)], [null, null, null]);
 });
 
 test('the address opens a desk by its team; anything else opens none', () => {
@@ -58,6 +60,15 @@ test('the king\'s figures: every field shown, a refusal with its reason, the has
   assert.doesNotMatch(html, /<x>/);
   assert.doesNotMatch(html, /nothing new from the judge/);
   assert.match(kingHtml(team.id, null, judgeOf(full), NOW + 5 * 3600000), /nothing new from the judge for 5 hours/);
+});
+
+test('a position valued by Zerion says so, and the others do not', () => {
+  const vault = { chain: chain.name, protocol: 'morpho', what: 'USDC deposit', amount: 40, usd: 39.98, source: 'zerion' };
+  const html = kingHtml(team.id, null, judgeOf({ ...full, positions: [...full.positions, vault], fromZerion: 1 }), NOW);
+  assert.match(html, /1 of them valued by Zerion/);
+  assert.match(html, /USDC deposit <span class="tag">valued by Zerion<\/span>/);
+  assert.equal((html.match(/valued by Zerion<\/span>/g) ?? []).length, 1);
+  assert.doesNotMatch(kingHtml(team.id, null, judgeOf(full), NOW), /Zerion/);
 });
 
 test('an unknown figure is a dash, never zero; no judge, or no word of this team, is said plainly', () => {

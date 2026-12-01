@@ -1,15 +1,18 @@
 // One tick of the launcher, and the end of a session: what should happen now, decided from the clock, the state,
-// the ledger, the teams' wishes and the judge's verdicts. `tick` brings the state up to the instant (the day on the
-// plaques, landings, where everyone belongs, the talk in progress) and returns the sessions to start; it starts
-// nothing itself. No clock, no disk, no process here: the same inputs give the same decisions.
+// the ledger, the teams' wishes, the wakes their programs asked for and the judge's files. `tick` brings the state up
+// to the instant (the day on the plaques, landings, where everyone belongs, the talk in progress) and returns the
+// sessions to start; it starts nothing itself. No clock, no disk, no process here: the same inputs give the same
+// decisions.
 
 import { landDay, instantIn, addDays, mondayOf, agentsOf, deciderOf, sendTo, arrive, grantByDelay, verdictOf, lifeOf } from '../../land/index.mjs';
 import { grant } from './allowance.mjs';
 import { endedWell } from './ledger.mjs';
-import { notebook, openTalk, endTalk, speakerAt, summonsTalk, addLine, LINE_MAX } from './conversation.mjs';
+import { notebook, noticeOf, openTalk, endTalk, speakerAt, summonsTalk, addLine, LINE_MAX } from './conversation.mjs';
 import { NO_WISH, addTalkSummary, decreePath } from './desk-read.mjs';
 import { teamNow, tableOf, workSpotOf, weekendOf } from './schedule.mjs';
 import { promptFor } from './prompts.mjs';
+import { askStep, askTaken, askEnded } from './ask.mjs';
+import { wakeStep, wakeTaken } from './wake.mjs';
 import { wallClock } from './when.mjs';
 
 const POSTCARDS_KEPT = 40;
@@ -64,13 +67,14 @@ function talkStep(state, ctx, plans, out) {
 }
 
 /**
- * One tick at the land's time `ctx.now`. `ctx` is { facts, config, now, verdicts, wishes, ledger, busy, only }:
- * the judge's lines, each team's wish, the ledger's reading ({ done, spent }), the sessions that are running
- * (agent id to { team, kind, part, talk }), and, for one named session outside the schedule, `only`
- * ({ agent, kind, slot }). Returns { sessions, log }: the sessions to start now, each with its grant and its prompt.
+ * One tick at the land's time `ctx.now`. `ctx` is { facts, config, now, verdicts, judge, wishes, ledger, busy, only }:
+ * the judge's lines and judge.json (or null), each team's wish, the ledger's reading ({ done, spent }), the sessions
+ * that are running (agent id to { team, kind, part, talk }), and, for one named session outside the schedule, `only`
+ * ({ agent, kind, slot }). The wakes the teams' programs asked for are in the state (wake.mjs). Returns
+ * { sessions, log }: the sessions to start now, each with its grant and its prompt.
  */
 export function tick(state, ctx) {
-  const { facts, config, now, verdicts, wishes, ledger, busy, only = null } = ctx;
+  const { facts, config, now, verdicts, judge = null, wishes, ledger, busy, only = null } = ctx;
   const book = notebook(state), day = landDay(facts, now), out = { sessions: [], log: [] };
 
   // The day and the week on each plaque, with what the judge has said of them so far, and what the day has spent.
@@ -86,7 +90,11 @@ export function tick(state, ctx) {
 
   const plans = facts.teams.map((t) => teamNow({ facts, config, state, now, day, wish: wishes[t.id] ?? NO_WISH, done: ledger.done, sentHome: book.sentHome, since: Date.parse(book.since) }, t.id));
   const talkSessions = talkStep(state, { ...ctx, day }, plans, out);
-  const candidates = only ? [only] : [...talkSessions, ...plans.flatMap((p) => p.due ?? [])];
+  // A teammate asked within a work turn is woken before anything else of its team (ask.mjs).
+  const askSessions = facts.teams.flatMap((t) => askStep(state, t.id, day) ?? []);
+  // Then a wake its program asked for (wake.mjs), at once.
+  const wakeSessions = facts.teams.flatMap((t) => wakeStep(state, { facts, config, now }, t.id) ?? []);
+  const candidates = only ? [only] : [...askSessions, ...wakeSessions, ...talkSessions, ...plans.flatMap((p) => p.due ?? [])];
 
   // Which of them start: one session per team at a time, a few at once in all, each within its team's allowance.
   const started = new Set(), taken = new Set([...busy.values()].map((b) => b.team)), refusals = {};
@@ -96,7 +104,9 @@ export function tick(state, ctx) {
     const blocked = state.backoff ? 'every session is stopped for a while' : team.status === 'paused' ? 'the team is paused' : taken.has(teamId) ? 'the team has a session running'
       : busy.size + started.size >= config.sessionsAtOnce ? 'as many sessions as may run at once are running' : !(agent.where.kind === 'at' && agent.where.island === island) ? 'the agent is not there yet' : null;
     if (blocked) { if (only) out.log.push(`${c.agent} ${c.kind} not started: ${blocked}`); continue; }
+    if (c.ask) askTaken(state, teamId);
     const left = config.dailyCapUsd - ledger.spent(teamId, day), given = grant({ config, kind: c.kind, wish: wishes[teamId] ?? NO_WISH, left });
+    if (c.wake) wakeTaken(state, { facts, now }, teamId, given);
     if (!given.ok) {
       refusals[teamId] = `a session (${c.kind}) was not started: ${given.reason}`;
       if (only) out.log.push(`${c.agent} ${c.kind} not started: ${given.reason}`);
@@ -106,8 +116,8 @@ export function tick(state, ctx) {
     }
     if (talk && c.part === 'turn') talk.turn++;
     const decrees = state.decrees.filter((d) => d.team === teamId && !d.readAt).map((d) => ({ id: d.id, file: decreePath(d) }));
-    const spec = { team: teamId, agent: c.agent, kind: c.kind, part: c.part ?? null, slot: c.slot, day, talk: c.talk ?? null, turn: c.turn ?? null, island: c.island ?? null, grant: given, left, decrees };
-    spec.prompt = promptFor(spec, { facts, config, state, now });
+    const spec = { team: teamId, agent: c.agent, kind: c.kind, part: c.part ?? null, slot: c.slot, day, talk: c.talk ?? null, turn: c.turn ?? null, island: c.island ?? null, ask: c.ask ?? null, wake: c.wake ?? null, resume: c.resume ?? null, grant: given, left, decrees, notice: noticeOf(state, c.agent) };
+    spec.prompt = promptFor(spec, { facts, config, state, now, judge, verdicts });
     started.add(c.agent); taken.add(teamId);
     out.sessions.push(spec);
   }
@@ -151,13 +161,15 @@ const LEAVES = {
 };
 
 /**
- * A session has ended: `entry` is its line in the ledger, `text` its final answer. The decrees it was shown are
- * read, its line or its postcard enters the state, and a session that hit the subscription's limit or was refused
- * the login stops every session for the configured back-off.
+ * A session has ended: `entry` is its line in the ledger, `text` its final answer, `desk` the question and the
+ * answer taken off its team's desk ({ ask, answer }, texts; one not there is missing). The decrees it was shown are read, its line or
+ * its postcard enters the state, its question or its answer moves the exchange on (ask.mjs), and a session that hit
+ * the subscription's limit or was refused the login stops every session for the configured back-off.
  */
-export function sessionEnded(state, { facts, config, now }, spec, entry, text) {
+export function sessionEnded(state, { facts, config, now }, spec, entry, text, desk = {}) {
   const well = endedWell(entry);
   if (well) for (const d of state.decrees) if (!d.readAt && spec.decrees.some((shown) => shown.id === d.id)) d.readAt = iso(now);
   LEAVES[spec.kind]?.(state, facts, spec, well ? text : null, now);
+  askEnded(state, { facts, config }, spec, well, desk);
   if (BACKOFFS[entry.stop]) state.backoff = { until: iso(now + config.backoffMinutes * 60000), reason: BACKOFFS[entry.stop] };
 }

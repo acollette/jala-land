@@ -8,11 +8,11 @@ This folder holds the facts of Jala Land and its state. Other parts meet it at f
 | `state.json` | what is true now: where each agent is and what it is doing, the figures, the recaps, the tavern, the petitions, the decrees | the launcher (or the simulator), whole and atomically | the map |
 | `orders.jsonl` | the king's orders, one JSON object per line, appended | the map's server | the launcher (or the simulator) |
 | `verdicts.jsonl` | the judge's word on each day and week, one JSON object per line, appended | the judge (not built yet) | the launcher |
-| `judge.json` | what the chain says of each team's wallet: its value, its positions, its sends | the judge (not built yet) | the map's server (`/api/judge`) |
+| `judge.json` | what the chain says of each team's wallet: its value, its positions, its sends | the judge (not built yet) | the map's server (`/api/judge`), the launcher (each prompt's figures) |
 
 The map (`world/`) never imports this folder's code, and this folder never imports the map's. The launcher is the one
 part that uses this folder's code, and it does so through `index.mjs` alone: the facts, the clock, the hours of the
-land's life, what a valid state is, the steps every player of the land shares, and the four files.
+land's life, what a valid state is, the steps every player of the land shares, and the five files.
 
 The files need not sit beside the code. `openLand(dir)` in `index.mjs` takes the folder that holds them: in the
 deployment the data is in `/Users/Shared/jala-land/land/` (written by the `jala` account, read by the owner's map,
@@ -37,6 +37,18 @@ Then open http://127.0.0.1:4100/. Stop each with Ctrl-C. The simulator's options
 
 While it runs the simulator owns `state.json`. A real land found there is kept aside as `state.json.before-sim` and
 put back when the simulator stops.
+
+## The map's server
+
+`world/server.mjs` listens on 127.0.0.1 only (`--port`, 4100 by default). Its routes are listed at the top of the
+file: `/api/facts`, `/api/land`, `/api/judge` and `/api/sessions` read; `POST /api/orders` appends a king's order to
+`orders.jsonl`. `GET /api/book` gives each team's book of contracts from the signer, and `POST /api/book/accept` and
+`/api/book/refuse` (`{ team, chain, address }`) pass the king's answer to a proposed contract to the signer's owner
+routes. For these it reads, at each request, the signer's port from `<owner-dir>/signer/config.json` and the owner's
+token from `<owner-dir>/signer/tokens/owner.token` (`--owner-dir`, `~/.jala-land-owner` by default); the token goes to
+the signer and nowhere else. Every POST is refused (403) unless its `Origin` is the map's own
+(`http://127.0.0.1:<port>` or `http://localhost:<port>`) and it is `application/json`, so that no other page open in
+the owner's browser can post to the map.
 
 ## facts.json
 
@@ -164,7 +176,8 @@ A figure that could not be read is null, never zero, and `problems` says why.
       "valuedAt": ISO time | null,
       "value": number | null,               the wallet's whole value, in dollars
       "funded": number | null,              what the owner put in minus what he took out, in dollars
-      "positions": [ { "chain", "protocol", "what", "amount": number|null, "usd": number|null } ],
+      "positions": [ { "chain", "protocol", "what", "amount": number|null, "usd": number|null, "source": "judge"|"zerion" } ],
+      "fromZerion": number,                 how many of the positions are valued by Zerion
       "series": [ { "at": ISO time, "value": number|null } ],   hourly, the last 14 days, oldest first
       "benchmark": { "kind": facts' benchmark, "name": in words },   its figures are in verdicts.jsonl
       "sends": [ { "time", "chain", "to", "label": text|null, "hash": "0x…"|null, "ok": true|false, "reason": text|null } ],
@@ -177,7 +190,10 @@ A figure that could not be read is null, never zero, and `problems` says why.
 
 `chain` is the chain's name as the signer's configuration names it (`base`, `ethereum`, `arbitrum`, …); `protocol`
 is `wallet` for what is simply held, otherwise the protocol's short name (`aave-v3`, `uniswap-v3`, …); `what` says
-the position in a few words (`USDC supplied`, `WETH/USDC 0.05 % range 3100–3500`).
+the position in a few words (`USDC supplied`, `WETH/USDC 0.05 % range 3100–3500`). `source` is `judge` for a position
+the judge read from the chain and priced itself, and `zerion` for one it could not value itself: seen by Zerion's API
+(then `protocol` is Zerion's dapp id, `other` when it names none, and `what` its token and kind, `USDC deposit`), or
+read by the judge but priced with Zerion's price of a token the judge has no price for.
 
 ## A team's own view (desk/view.json)
 

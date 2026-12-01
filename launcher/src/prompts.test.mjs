@@ -41,7 +41,28 @@ test('a work turn: who, when, what to leave behind, the decrees, the allowance',
   assert.match(said(specOf({ part: 'night' })), /This is a work turn of the night/);
   assert.match(said(specOf({})), /There is no new decree\./);
   assert.match(p, /Your team has no program: the `program` script of package\.json, once there is one, runs all the time, between sessions too, in the same sandbox as you; .* logs\/program\/output\.log\./);
-  assert.ok(p.length < 1200, 'a prompt is short');
+  assert.ok(p.length < 1900, 'a prompt is short');
+});
+
+test('at a work turn, how to ask a teammate; in an exchange, the question, then its answer and what is left', () => {
+  const mate = agentsOf(facts, team.id)[1], line = 'To ask a teammate (`' + mate.id + '`), leave one question in desk/ask.json as { "to": "<its id or role>", "text": "<1500 characters at most>" }: when you stop, the launcher wakes it to answer at once and resumes this session with the answer. 2 questions a turn at most.';
+  assert.ok(said(specOf({})).includes(line));
+  assert.ok(said(specOf({ part: 'night' })).includes(line));
+  assert.doesNotMatch(said(specOf({ part: null })), /ask\.json/); // a session run alone is in no turn
+  assert.doesNotMatch(promptFor(specOf({}), { facts, config: { ...config, askRounds: 0 }, state: land(), now }), /ask\.json/);
+  const ask = { turn: 'day@x', day: DAY, asker: first.id, to: mate.id, question: 'Is the hedge on?', round: 1, answer: null };
+  const answering = said(specOf({ agent: mate.id, kind: 'answer', part: 'answer', ask, grant: grant({ config, kind: 'answer', wish: {}, left: 12.4 }) }));
+  assert.ok(answering.includes(`A question from ${called(facts, first.id)}, within its work turn: Is the hedge on?`));
+  assert.match(answering, /Answer briefly in desk\/answer\.json: \{ "text": "<1500 characters at most>" \}, and do nothing else unless the answer needs it\./);
+  assert.match(answering, /It may cost up to \$0\.80/);
+  const resumed = said(specOf({ kind: 'answer', part: 'resume', ask: { ...ask, part: 'resume', answer: 'Yes, since noon.' } }));
+  assert.ok(resumed.includes(`The answer of ${called(facts, mate.id)} to your question: Yes, since noon.`));
+  assert.match(resumed, /Go on with your work turn where you left it\. Before you stop: .* You may ask again in desk\/ask\.json, 1 more time this turn\./);
+  const last = said(specOf({ kind: 'answer', part: 'resume', ask: { ...ask, part: 'resume', round: 2 } }));
+  assert.ok(last.includes(`No answer came from ${called(facts, mate.id)}: it wrote none in desk/answer.json.`));
+  assert.match(last, /You have asked as many questions as a turn allows\./);
+  // A question that was not passed on is told at the agent's next session, after the decrees.
+  assert.match(said(specOf({ notice: 'Your last question (desk/ask.json) was not passed on: why.' })), /There is no new decree\.\n\nYour last question \(desk\/ask\.json\) was not passed on: why\.\n\nThis is a work turn/);
 });
 
 test('at work, the team is told what becomes of its program, as the state says it runs', () => {
@@ -58,7 +79,7 @@ test('the close: the verdict as the judge gave it, and no figure the launcher do
   assert.ok(!/%/.test(p) && !/tavern/.test(p) && !/visit:/.test(p));
   t.day = { date: DAY, return: 0.0042, benchmark: -0.001, verdict: 'positive' };
   p = said(spec, state);
-  assert.match(p, /The judge's verdict is positive: the team beat its benchmark \(\+0\.42 % against −0\.10 %\)\./);
+  assert.match(p, /The judge's verdict is positive: the team beat its benchmark\.\n/); // its figures are in the scores at the top
   assert.match(p, /tonight: `tavern` \(the day was positive\), `work` \(the night turns, within the allowance\) or `rest`\./);
   t.day = { date: DAY, return: null, benchmark: null, verdict: 'negative' };
   t.week = { ...t.week, verdict: 'positive' };
@@ -89,6 +110,29 @@ test('a turn at a table: where, with whom, the topic, the talk so far; then what
   openTalk(state, facts, { id: 'tavern@x', kind: 'tavern', place: tableOf(facts), speakers: speakers.slice(0, 2), topic: null, until: now + 1, day: DAY }, 2);
   assert.match(said({ ...turn, talk: 'tavern@x' }, state), /You are at the table of .+, the night your team earned, with /);
   assert.equal(teamOf(facts, other.id).id, other.id);
+});
+
+test('every session that works on the book starts with the team\'s figures from the judge; a table and a postcard do not', () => {
+  const judge = { teams: { [team.id]: { value: 98.5, funded: 100, valuedAt: '2026-12-01T13:00:00Z' } } }, verdicts = [{ team: team.id, day: '2026-11-30', return: 0.002, benchmark: 0.001, verdict: 'positive' }];
+  const top = (spec) => promptFor(spec, { facts, config, state: land(), now, judge, verdicts }).split('\n\n')[1];
+  const ask = { turn: 'day@x', day: DAY, asker: first.id, to: closer.id, question: 'Q?', round: 1, answer: null };
+  for (const spec of [specOf({}), specOf({ agent: closer.id, kind: 'close', part: null }), specOf({ kind: 'answer', part: 'answer', ask }), specOf({ agent: closer.id, kind: 'wake', part: null, wake: { reason: 'r', at: new Date(now).toISOString() } })]) {
+    assert.equal(top(spec), 'The judge values your team\'s wallet at $98.50, of $100.00 the king put in (valued 2026-12-01 13:00).\nToday so far: 2026-12-01, return – against – for the benchmark, verdict –. The last day before: 2026-11-30, return +0.20 % against +0.10 % for the benchmark, verdict positive.', spec.kind);
+  }
+  const state = land(), speakers = facts.agents.map((a) => a.id);
+  openTalk(state, facts, { id: 't', kind: 'summons', place: tableOf(facts), speakers, topic: null, until: now + 1, day: DAY }, 2);
+  assert.doesNotMatch(promptFor(specOf({ kind: 'talk', part: 'turn', talk: 't', turn: 0 }), { facts, config, state, now, judge, verdicts }), /judge values/);
+  assert.doesNotMatch(promptFor(specOf({ kind: 'postcard', part: null, island: islandsOfKind(facts, 'visit')[0].id }), { facts, config, state, now, judge, verdicts }), /judge values/);
+});
+
+test('at work the team is told its program may wake its decider, and the bounds; a wake gives the reason, the log, and what to leave', () => {
+  assert.ok(said(specOf({})).includes(`Your program may wake ${called(facts, closer.id)} for a short session when something matters: it writes desk/wake.json as { "reason": "<500 characters at most>" }. 4 a day at most, 60 minutes apart, never while a session of your team runs (it then waits for it to end).`));
+  assert.doesNotMatch(promptFor(specOf({}), { facts, config: { ...config, wakes: { perDay: 0, gapMinutes: 60 } }, state: land(), now }), /wake\.json/);
+  assert.doesNotMatch(said(specOf({ agent: closer.id, kind: 'close', part: null })), /wake\.json/);
+  const p = said(specOf({ agent: closer.id, kind: 'wake', part: null, slot: `wake@${DAY}#1`, wake: { reason: 'ETH moved 4 % in ten minutes.', at: new Date(instantOf(DAY, 14, 1, facts.clock.timezone)).toISOString() }, grant: grant({ config, kind: 'wake', wish: {}, left: 12.4 }) }));
+  assert.match(p, /This is a wake: your team's program called you at 14:01, saying: ETH moved 4 % in ten minutes\.\n\nA short session: read what the program wrote in logs\/program\/output\.log, act only if something needs it, then stop\. Before you stop: replace desk\/handoff\.md/);
+  assert.match(p, /To ask a teammate \(`[^`]+`\), leave one question in desk\/ask\.json/); // a wake is a turn of its own for a question
+  assert.match(p, /It may cost up to \$1\.00/);
 });
 
 test('a postcard: the island, one paragraph, no file', () => {

@@ -13,7 +13,10 @@ export const SENDS = 20;
 export interface Send { time: string; chain: string | null; to: string | null; label: string | null; hash: string | null; ok: boolean; reason: string | null }
 export interface TeamReport {
   address: string | null; paused: boolean | null; valuedAt: string | null; value: number | null; funded: number | null;
-  positions: PositionRow[]; series: { at: string; value: number | null }[];
+  positions: PositionRow[];
+  /** How many of the positions are valued by Zerion, not by the judge's own reading. */
+  fromZerion: number;
+  series: { at: string; value: number | null }[];
   benchmark: { kind: string; name: string | null };
   sends: Send[]; problems: string[];
 }
@@ -39,6 +42,6 @@ export function sendsOf(lines: readonly JournalLine[], labels: Readonly<Record<s
 }
 
 export const emptyReport = (kind: string, k: Kind | null, problems: string[]): TeamReport => ({
-  address: null, paused: null, valuedAt: null, value: null, funded: null, positions: [], series: [],
+  address: null, paused: null, valuedAt: null, value: null, funded: null, positions: [], fromZerion: 0, series: [],
   benchmark: { kind, name: k?.name ?? null }, sends: [], problems,
 });

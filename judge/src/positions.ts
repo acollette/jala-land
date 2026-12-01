@@ -1,12 +1,13 @@
 /**
  * The wallet's positions on one chain at one block, as pieces (holdings.ts): its Aave v3 supplies and debts, and its
- * Uniswap v3 and v4 ranges as the tokens an exit would return plus the fees owed. The protocols' contracts are the
- * frozen registry's; a chain where it names none has no such positions to read. Any read that fails throws: the
- * caller makes the wallet's value unknown rather than leave a position out.
+ * Uniswap v3 and v4 ranges as the tokens an exit would return plus the fees owed. The protocols are coverage.ts's,
+ * their contracts the frozen registry's; a chain where it names none has no such positions to read. Any read that
+ * fails throws: the caller makes the wallet's value unknown rather than leave a position out.
  */
 import { erc20Abi, getAddress, maxUint128, pad, toHex, zeroAddress, type Address, type PublicClient } from 'viem';
 import { aavePoolAbi, v3FactoryAbi, v3ManagerAbi, v3PoolAbi, v4ManagerAbi, v4StateAbi } from './abis.js';
-import { AAVE_V3, CHAINS, UNISWAP_V3, UNISWAP_V4, assetByToken, toUnits, type ChainKey } from './frozen.js';
+import { OWN_PROTOCOLS } from './coverage.js';
+import { CHAINS, assetByToken, toUnits, type ChainKey } from './frozen.js';
 import { keyOf, nativeKey, type Piece } from './holdings.js';
 import { feesOwed, poolIdOf, rangeAmounts, rangeLabel, ticksOfInfo } from './lp.js';
 
@@ -30,7 +31,7 @@ const range = (protocol: string, chain: ChainKey, id: bigint, t0: Token, t1: Tok
 });
 
 export async function aavePieces(client: PublicClient, chain: ChainKey, wallet: Address, block: bigint): Promise<Piece[]> {
-  const c = AAVE_V3[chain];
+  const c = OWN_PROTOCOLS['aave-v3'][chain];
   if (!c) return [];
   const at = { blockNumber: block }, pool = getAddress(c.pool);
   const reserves = await client.readContract({ address: pool, abi: aavePoolAbi, functionName: 'getReservesList', ...at });
@@ -53,7 +54,7 @@ export async function aavePieces(client: PublicClient, chain: ChainKey, wallet: 
 }
 
 export async function v3Pieces(client: PublicClient, chain: ChainKey, wallet: Address, block: bigint): Promise<Piece[]> {
-  const c = UNISWAP_V3[chain];
+  const c = OWN_PROTOCOLS['uniswap-v3'][chain];
   if (!c) return [];
   const at = { blockNumber: block }, npm = getAddress(c.positionManager);
   const count = await client.readContract({ address: npm, abi: v3ManagerAbi, functionName: 'balanceOf', args: [wallet], ...at });
@@ -76,7 +77,7 @@ export async function v3Pieces(client: PublicClient, chain: ChainKey, wallet: Ad
 
 /** `ids`: the NFTs ever sent to the wallet (scan.ts); those it no longer holds are left out here. */
 export async function v4Pieces(client: PublicClient, chain: ChainKey, wallet: Address, block: bigint, ids: readonly bigint[]): Promise<Piece[]> {
-  const c = UNISWAP_V4[chain];
+  const c = OWN_PROTOCOLS['uniswap-v4'][chain];
   if (!c || !ids.length) return [];
   const at = { blockNumber: block }, pm = getAddress(c.positionManager), sv = getAddress(c.stateView);
   // A burnt NFT has no owner: its call fails, and it is no position.

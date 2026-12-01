@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { readDesk, writeDecree } from './desk.mjs';
+import { readDesk, writeDecree, takeAsk, takeWake } from './desk.mjs';
 import { NO_WISH } from './desk-read.mjs';
 
 async function repository(t) {
@@ -28,6 +28,21 @@ test('a desk is read as its README lays it out: the wish, the view, the recaps b
   assert.deepEqual(read.view, { updatedAt: '2026-12-02T10:00:00.000Z', summary: 'Flat.', positions: [], watching: [] });
   assert.deepEqual(read.recaps, [{ day: '2026-12-01', did: 'A', discussed: '', plan: '' }, { day: '2026-12-02', did: 'B', discussed: '', plan: 'P' }]);
   assert.deepEqual(read.petitions, [{ name: '001-router.md', markdown: 'contract: the router\n' }]);
+});
+
+test('a question, its answer and a call for a wake are taken off the desk: read once, then gone', async (t) => {
+  const repo = await repository(t), desk = path.join(repo, 'desk');
+  assert.deepEqual(await takeAsk(repo), { ask: null, answer: null }); // no desk at all
+  await mkdir(desk, { recursive: true });
+  await writeFile(path.join(desk, 'ask.json'), '{ "to": "quant", "text": "Why?" }');
+  await writeFile(path.join(desk, 'answer.json'), '{ "text": "Because." }');
+  assert.deepEqual(await takeAsk(repo), { ask: '{ "to": "quant", "text": "Why?" }', answer: '{ "text": "Because." }' });
+  assert.deepEqual(await readdir(desk), []);
+  assert.deepEqual(await takeAsk(repo), { ask: null, answer: null });
+  // The program's call for a wake too.
+  await writeFile(path.join(desk, 'wake.json'), '{ "reason": "Out of range." }');
+  assert.equal(await takeWake(repo), '{ "reason": "Out of range." }');
+  assert.deepEqual([await readdir(desk), await takeWake(repo)], [[], null]);
 });
 
 test('a decree is put on the desk once, under its order\'s id, and never rewritten', async (t) => {

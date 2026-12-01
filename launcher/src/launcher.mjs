@@ -1,8 +1,9 @@
-// The launcher at work: the effects around the tick. It reads the king's orders and the judge's verdicts from the
-// land's folder, lets tick.mjs decide, starts the sessions it returns (session.mjs), follows each while it runs
-// (the agent's `activity` in the state), and when one ends writes the ledger, reads the team's desk, writes the
-// state and restarts the team's program (supervisor.mjs). It meets the land only through land/index.mjs, and a team
-// only through its repository.
+// The launcher at work: the effects around the tick. It reads the king's orders and the judge's files from the
+// land's folder, takes off each team's desk the wake its program asked for (wake.mjs), lets tick.mjs decide, starts
+// the sessions it returns (session.mjs), follows each while it runs (the agent's `activity` in the state), and when
+// one ends writes the ledger, reads the team's desk (and takes off it a question for a teammate and its answer),
+// writes the state and restarts the team's program (supervisor.mjs). It meets the land only through land/index.mjs,
+// and a team only through its repository.
 
 import { randomUUID } from 'node:crypto';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -12,7 +13,7 @@ import { pathsOf, extraEnv } from './config.mjs';
 import { buildSettings, writeSettings } from './settings.mjs';
 import { readLedger, appendLedger, entryOf, readingOf, endedWell, countedUsd } from './ledger.mjs';
 import { usd } from './allowance.mjs';
-import { readDesk, writeDecree, roleFileOf } from './desk.mjs';
+import { readDesk, writeDecree, roleFileOf, takeAsk, takeWake } from './desk.mjs';
 import { mergeRecaps, mergePetitions } from './desk-read.mjs';
 import { sessionArgs, sessionEnv, startSession } from './session.mjs';
 import { signerEnvOf } from './signer.mjs';
@@ -20,6 +21,7 @@ import { createSupervisor } from './supervisor.mjs';
 import { emptySummary } from './stream.mjs';
 import { applyOrder } from './orders.mjs';
 import { tick as decide, sessionEnded } from './tick.mjs';
+import { wakeAsked } from './wake.mjs';
 import { landAtStart } from './land-start.mjs';
 import { firstFor } from './schedule.mjs';
 import { wallClock } from './when.mjs';
@@ -78,7 +80,8 @@ export async function createLauncher({ config, dry = false, now = Date.now, log 
 
   function start(spec) {
     const agent = state.agents[spec.agent];
-    spec.sessionId = randomUUID();
+    // A session of an exchange may go on with one of this turn (ask.mjs): it keeps that session's id.
+    spec.sessionId = spec.resume ?? randomUUID();
     busy.set(spec.agent, { team: spec.team, kind: spec.kind, part: spec.part, talk: spec.talk });
     agent.session = spec.sessionId;
     agent.activity = { tool: null, text: null, at: iso(now()) };
@@ -94,7 +97,7 @@ export async function createLauncher({ config, dry = false, now = Date.now, log 
         if (stopping) { busy.delete(spec.agent); agent.activity = null; return; }
         const session = startSession({
           command: config.claude, cwd: repositoryOf(spec.team), limitMs: spec.grant.minutes * 60000, logFile: path.join(logs, `${spec.agent}-${spec.sessionId}.jsonl`),
-          args: sessionArgs({ prompt: spec.prompt, roleFile: roleFileOf(repositoryOf(spec.team), agent.role), model: spec.grant.model, effort: spec.grant.effort, capUsd: spec.grant.capUsd, settingsFile, sessionId: spec.sessionId, name: spec.agent }),
+          args: sessionArgs({ prompt: spec.prompt, roleFile: roleFileOf(repositoryOf(spec.team), agent.role), model: spec.grant.model, effort: spec.grant.effort, capUsd: spec.grant.capUsd, settingsFile, sessionId: spec.sessionId, name: spec.agent, resume: spec.resume !== null }),
           env: sessionEnv({ home: config.home, path: config.path, token, extra: await teamVars(spec.team) }),
           onActivity: (activity) => { agent.activity = { ...activity, at: iso(now()) }; writeSoon(); },
         });
@@ -112,9 +115,10 @@ export async function createLauncher({ config, dry = false, now = Date.now, log 
     entries.push(entry);
     await appendLedger(paths.ledger, entry).catch((error) => log(`the ledger was not written: ${error.message}`));
     await readDeskOf(spec.team).catch((error) => log(`${spec.team}'s desk was not read: ${error.message}`));
+    const asked = await takeAsk(repositoryOf(spec.team)).catch((error) => { log(`${spec.team}'s question and answer were not read: ${error.message}`); return {}; });
     running.delete(spec.agent); busy.delete(spec.agent);
     state.agents[spec.agent].activity = null;
-    sessionEnded(state, { facts, config, now: t }, spec, entry, outcome.summary.result?.text ?? null);
+    sessionEnded(state, { facts, config, now: t }, spec, entry, outcome.summary.result?.text ?? null, asked);
     const how = endedWell(entry) ? 'ended' : `did not end well (${entry.stop ?? entry.subtype ?? outcome.spawnError ?? `exit ${entry.exitCode}`})`;
     log(`${spec.agent}: ${spec.kind} ${how}, ${entry.costUsd === null ? `cost unknown, counted as ${usd(countedUsd(entry))}` : usd(entry.costUsd)}`);
     if (state.backoff && Date.parse(state.backoff.until) > t) log(`every session is stopped until ${when(state.backoff.until)}: ${state.backoff.reason}`);
@@ -123,7 +127,15 @@ export async function createLauncher({ config, dry = false, now = Date.now, log 
     if (!stopping) supervisor?.restart(spec.team);
   }
 
-  /** One tick: the orders, the verdicts, the decision, its effects. `only` names one session to run outside the schedule. */
+  /** A wake each team's program asked for since the last tick enters the state. */
+  async function takeWakes(t) {
+    for (const team of facts.teams) {
+      const text = await takeWake(team.repository).catch((error) => { log(`${team.id}'s wake was not read: ${error.message}`); return null; });
+      if (text !== null) { log(`${team.id}: its program asks for a wake`); wakeAsked(state, { facts, now: t }, team.id, text); }
+    }
+  }
+
+  /** One tick: the orders, the wakes, the judge's files, the decision, its effects. `only` names one session to run outside the schedule. */
   async function tick(only = null) {
     if (ticking || stopping) return;
     ticking = true;
@@ -135,7 +147,8 @@ export async function createLauncher({ config, dry = false, now = Date.now, log 
         if (typeof order?.id !== 'string' || (state.orders.lastCarriedOut !== null && order.id <= state.orders.lastCarriedOut)) continue;
         log(`order ${order.id} (${order.kind}): ${applyOrder(state, order, { facts, now: t }) ?? 'skipped: it is no order the launcher knows, or it names nothing known'}`);
       }
-      const out = decide(state, { facts, config, now: t, verdicts: await land.readVerdicts(), wishes, ledger: readingOf(entries), busy, only });
+      await takeWakes(t);
+      const out = decide(state, { facts, config, now: t, verdicts: await land.readVerdicts(), judge: await land.readJudge(), wishes, ledger: readingOf(entries), busy, only });
       for (const line of out.log) log(line);
       for (const [id, team] of Object.entries(state.teams)) { if (team.note && team.note !== notes[id]) log(`${id}: ${team.note}`); notes[id] = team.note; }
       await putDecrees();

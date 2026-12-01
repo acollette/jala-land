@@ -1,6 +1,6 @@
 // What a team leaves on its desk for the launcher and the king, read as the team's desk/README.md describes it: the
-// wishes of next.json, the day's recap, the petitions, its own view of its book. And how they enter the state. Pure:
-// the files' text is given.
+// wishes of next.json, the day's recap, the petitions, its own view of its book, a question for a teammate and its
+// answer, its program's call for a wake. And how they enter the state. Pure: the files' text is given.
 
 import { newPetition, PETITION_KINDS, VIEW_SHAPE } from '../../land/index.mjs';
 
@@ -100,6 +100,29 @@ export function mergePetitions(state, facts, teamId, files, t) {
     if (k < 0) break;
     state.petitions.splice(k, 1);
   }
+}
+
+/** Where an agent leaves a question for a teammate within a work turn, and where the teammate answers; how long each may be. */
+export const ASK_FILE = 'desk/ask.json', ANSWER_FILE = 'desk/answer.json', ASK_MAX = 1500;
+const said = (v) => (typeof v === 'string' && v.trim() ? trim(v, ASK_MAX) : null);
+const json = (text) => { try { const v = JSON.parse(text); return isObject(v) ? v : null; } catch { return null; } };
+
+/** desk/ask.json: { to, text }, `to` a teammate's id or role. Null when it is not that. */
+export function parseAsk(text) {
+  const a = json(text), to = said(a?.to), question = said(a?.text);
+  return to && question ? { to, text: question } : null;
+}
+
+/** desk/answer.json: { text }. Null when it is not that. */
+export const parseAnswer = (text) => said(json(text)?.text);
+
+/** Where a team's program asks for its decider to be woken (wake.mjs), and how long its reason may be. */
+export const WAKE_FILE = 'desk/wake.json', WAKE_MAX = 500;
+
+/** desk/wake.json: { reason }, cut to WAKE_MAX. Null when it is not that. */
+export function parseWake(text) {
+  const reason = json(text)?.reason;
+  return typeof reason === 'string' && reason.trim() ? trim(reason, WAKE_MAX) : null;
 }
 
 /** A decree as the file the team reads, and where it is in the team's repository: desk/decrees/<its order's id>.md. */
