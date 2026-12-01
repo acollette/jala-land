@@ -16,7 +16,7 @@ const ISLANDS = [
   // Granary Isle: a volcanic island. Black sand, deep jungle, fields of crops, a mine in the rock.
   { id: 'lend', name: 'GRANARY ISLE', sub: 'the lending team', plaque: 'day +0.012 %  ·  benchmark +0.014 %', cx: 60, cy: 22, r: 9, grass: 0.9, sea: 1.22, wob: 0.8, sand: 'volcanic', green: 'jungle', wood: 0.34, trees: ['bush', 'palm.b', 'tree.oak.large', 'bush', 'tree.maple.large', 'palm.a'] },
   { id: 'tavern', name: 'THE TAVERN', sub: 'where a good day ends', cx: 36, cy: 38, r: 4.6, grass: 0.74, sea: 1.36, wob: 1, sand: 'white', green: 'lush', wood: 0.2, trees: ['palm.a', 'palm.b', 'bush'] },
-  { id: 'king', name: "KING'S ROCK", sub: 'petitions and decrees', cx: 22, cy: 14, r: 4.2, grass: 0.88, sea: 1.2, wob: 1.4, sand: 'rock', green: 'lush', wood: 0.2, trees: ['palm.b', 'tree.pine.tall', 'bush'] },
+  { id: 'patron', name: "PATRON'S WHARF", sub: 'petitions and decrees', cx: 22, cy: 14, r: 4.2, grass: 0.88, sea: 1.2, wob: 1.4, sand: 'rock', green: 'lush', wood: 0.2, trees: ['palm.b', 'tree.pine.tall', 'bush'] },
   { id: 'scrolls', name: 'ISLE OF SCROLLS', sub: 'to read for pleasure', cx: 8, cy: 34, r: 3.8, grass: 0.82, sea: 1.3, wob: 1, sand: 'white', green: 'jungle', wood: 0.3, trees: ['palm.a', 'bush', 'tree.maple.large'] },
   { id: 'light', name: 'LIGHTHOUSE ROCK', sub: 'to look far', cx: 44, cy: 8, r: 3, grass: 0.5, sea: 1.4, wob: 1.5, sand: 'rock', green: 'lush', wood: 0.2, trees: ['palm.a'] },
   { id: 'meadow', name: 'WINDMILL MEADOW', sub: 'to rest', cx: 64, cy: 54, r: 4.8, grass: 0.9, sea: 1.25, wob: 0.8, sand: 'white', green: 'lush', wood: 0.14, trees: ['palm.a', 'bush', 'palm.b'] },
@@ -130,8 +130,8 @@ const THINGS = [
   { on: 'tavern', img: 'buildings/tavern', dx: -0.6, dy: -0.8, a: 0.82 },
   { on: 'tavern', img: 'props/barrelStack', dx: 2.2, dy: -0.6, a: P },
   { on: 'tavern', img: 'props/festival.bonfire', dx: 1.6, dy: 1.6, a: P, scale: 2 },
-  { on: 'king', img: 'buildings/command', dx: -0.2, dy: -0.6, a: B },
-  { on: 'king', img: 'props/noticePillar', dx: 2, dy: 1, a: P },
+  { on: 'patron', img: 'buildings/command', dx: -0.2, dy: -0.6, a: B },
+  { on: 'patron', img: 'props/noticePillar', dx: 2, dy: 1, a: P },
   { on: 'scrolls', img: 'buildings/archive', dx: -0.2, dy: -0.4, a: B },
   { on: 'light', img: 'props/beaconRock', dx: -0.4, dy: -0.4, a: P, scale: 2 },
   { on: 'light', img: 'props/seaStack.a', dx: -4.2, dy: 1.2, a: P },
@@ -181,7 +181,7 @@ const SCENES = {
   },
   tavern: {
     night: true,
-    note: '<b>A night at the tavern.</b> The AMM team beat its benchmark, so it sailed to the tavern. The lending team missed its benchmark and works the night on its island. A second team with a good day would sit at the same table, and so can the king.',
+    note: '<b>A night at the tavern.</b> The AMM team beat its benchmark, so it sailed to the tavern. The lending team missed its benchmark and works the night on its island. A second team with a good day would sit at the same table, and so can the Patron.',
     where: { ammQuant: near('tavern', 1.6, 1.6), ammAm: near('tavern', 3, 0.6), lendQuant: home('lend', 'quant'), lendAm: home('lend', 'am') },
     boats: [{ ship: 'sloop', at: TAVERN_QUAYS.amm }, { ship: 'cutter', at: dock('lend') }],
     routes: [[dock('amm'), TAVERN_QUAYS.amm]],
@@ -351,7 +351,7 @@ function paint() {
     if (i.plaque) { g.fillStyle = '#9fe08a'; g.fillText(i.plaque, Math.round(x - g.measureText(i.plaque).width / 2), Math.round(y + 34 * z + 34 * dpr)); }
   }
   for (const t of THINGS) {
-    if (!t.label || z < 0.6 * dpr) continue; // read when the king looks closer
+    if (!t.label || z < 0.6 * dpr) continue; // read when the Patron looks closer
     const [x, y] = on(island(t.on).cx + t.dx, island(t.on).cy + t.dy);
     g.font = `${10 * dpr}px Departure, monospace`; g.fillStyle = '#f3e7b0';
     g.fillText(t.label, Math.round(x - g.measureText(t.label).width / 2), Math.round(y + 30 * z));

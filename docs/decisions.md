@@ -15,8 +15,8 @@ A line marked (default) was chosen by Claude because the owner had not spoken; t
 - 2026-11-30. "Let's build our own map." It is isometric pixel art: the sea and the islands drawn by us on a canvas,
   with claude-ville's sprites (MIT) for the villagers, the boats and the tavern.
 - 2026-11-30. The islands of the first draft are right: Lagoon Isle (the AMM team), Granary Isle (the lending team),
-  the Tavern, King's Rock, the Isle of Scrolls, Lighthouse Rock, Windmill Meadow, Market Isle and Wreck Reef. The names
-  are kept. The islands lie unevenly, with real distances of sea between them, and differ in grass and beach.
+  the Tavern, Patron's Wharf, the Isle of Scrolls, Lighthouse Rock, Windmill Meadow, Market Isle and Wreck Reef. The
+  names are kept. The islands lie unevenly, with real distances of sea between them, and differ in grass and beach.
 - 2026-11-30. A team island has the quant's observatory, the asset manager's counting house, the workshop where the
   team's programs run, the treasury stone, the dock, and a small house where the two sleep.
 - 2026-11-30. The agents have no names for now; the owner will name them later.
@@ -25,7 +25,7 @@ A line marked (default) was chosen by Claude because the owner had not spoken; t
   a watchtower, a harbour house and a mill; Granary Isle is a volcanic island with black sand, jungle, crop fields,
   an oracle's gate, a counting house and a mine. (The quant has the watchtower or the gate, the asset manager the
   harbour house or the counting house; the mill and the mine stand for the team's programs.)
-- 2026-11-30. The Tavern and King's Rock lie to the north. Wreck Reef is far from any land: going there is a sailing
+- 2026-11-30. The Tavern and Patron's Wharf lie to the north. Wreck Reef is far from any land: going there is a sailing
   trip.
 - 2026-11-30. The teams may share everything at the tavern, code included.
 - 2026-11-30. The map is watched on the Mac, and from the owner's phone as well if that is not too complex; the Mac
@@ -33,14 +33,14 @@ A line marked (default) was chosen by Claude because the owner had not spoken; t
 - 2026-11-30. The god's powers in the map, besides reading recaps and answering requests: speak to a team (read at
   its next session), pause and resume a team, see each wallet's address and order funds back to his own, and sit at
   the tavern table himself.
-- 2026-11-30. The owner is the king of the islands, not their god: a ruler the teams petition, may disagree with and
-  bring bad news to. (Lines above that say "god" are read as "king".)
-- 2026-12-01. The king is also the teams' investor: every session that works on the book is told so, that the
-  team manages the king's money for a share of what it earns above the benchmark, that the king wants the truth before
-  good news and a loss never hidden, and that the king judges reasoning, not luck.
-- 2026-12-01. The owner is the Patron, not the king: the title of an investor who funds the voyages, in the islands'
-  theme. King's Rock is Patron's Wharf. (Lines above and below that say "king" are read as "Patron".)
-- 2026-11-30. The king can summon agents to the tavern at any time, all of them or the teams he picks, with a topic
+- 2026-11-30. The owner is the Patron of the islands, not their god: the one the teams petition, may disagree with
+  and bring bad news to. (Lines above that say "god" are read as "Patron".)
+- 2026-12-01. The Patron is also the teams' investor: every session that works on the book is told so, that the
+  team manages the Patron's money for a share of what it earns above the benchmark, that the Patron wants the truth
+  before good news and a loss never hidden, and that the Patron judges reasoning, not luck.
+- 2026-12-01. The owner's title is the Patron, the king's until then: an investor who funds the voyages, in the
+  islands' theme. King's Rock is Patron's Wharf.
+- 2026-11-30. The Patron can summon agents to the tavern at any time, all of them or the teams he picks, with a topic
   if he wants, and sit at the table or read along. The teams' programs keep running meanwhile.
 
 ## mm-new is never touched
@@ -101,7 +101,7 @@ A line marked (default) was chosen by Claude because the owner had not spoken; t
   the map, with the requests waiting for the owner.
 - 2026-11-30. The owner is kept out of the loop as much as possible. A team asks only when it needs him: a platform
   that needs his hand, a dedicated RPC, funds.
-- 2026-11-30. Each team has a desk page in the map, opened from its island: the king's figures (value, positions,
+- 2026-11-30. Each team has a desk page in the map, opened from its island: the Patron's figures (value, positions,
   transactions, against the benchmark) from the judge and the signer, and beside them the team's own account of its
   book from a file on its desk. The desks' original front-ends are not brought back: nothing the agents write runs in
   the owner's browser.
