@@ -1,4 +1,4 @@
-// What a team leaves on its desk for the launcher and the king, read as the team's desk/README.md describes it: the
+// What a team leaves on its desk for the launcher and the Patron, read as the team's desk/README.md describes it: the
 // wishes of next.json, the day's recap, the petitions, its own view of its book, a question for a teammate and its
 // answer, its program's call for a wake, what it buys with its coins. And how they enter the state. Pure: the files'
 // text is given.
@@ -89,7 +89,7 @@ export function addTalkSummary(team, day, summary) {
   recap.discussed = [recap.discussed, told(talk)].filter(Boolean).join('\n');
 }
 
-/** The petition files of a team's desk that the state does not hold yet become petitions waiting for the king. */
+/** The petition files of a team's desk that the state does not hold yet become petitions waiting for the Patron. */
 export function mergePetitions(state, facts, teamId, files, t) {
   for (const { name, markdown } of files) {
     const id = `${teamId}-${name.replace(/\.md$/, '')}`;
@@ -144,5 +144,5 @@ export function parseBuys(text) {
 }
 
 /** A decree as the file the team reads, and where it is in the team's repository: desk/decrees/<its order's id>.md. */
-export const decreeFile = (decree, when) => `# The king's decree of ${when}\n\n${decree.text.trim()}\n`;
+export const decreeFile = (decree, when) => `# The Patron's decree of ${when}\n\n${decree.text.trim()}\n`;
 export const decreePath = (decree) => `desk/decrees/${String(decree.id).replace(/[^A-Za-z0-9._-]/g, '_')}.md`;

@@ -88,7 +88,7 @@ export function validateState(s, facts) {
   for (const [id, a] of Object.entries(agents)) {
     const w = `agents.${id}`;
     if (!need(isObject(a), `${w} is not an object`)) continue;
-    need(id !== facts.king.id, `${w}: "${facts.king.id}" names the king, not an agent`);
+    need(id !== facts.patron.id, `${w}: "${facts.patron.id}" names the Patron, not an agent`);
     need(Boolean(teams[a.team]), `${w}.team is not a team`);
     need(Boolean(facts.roles[a.role]), `${w}.role must be one of: ${Object.keys(facts.roles).join(', ')}`);
     need(a.name === null || isText(a.name), `${w}.name must be a text or null`);
@@ -106,10 +106,10 @@ export function validateState(s, facts) {
     } else need(false, `${w}.where.kind must be at or travelling`);
   }
 
-  const speaker = (who) => who === facts.king.id || Boolean(agents[who]);
+  const speaker = (who) => who === facts.patron.id || Boolean(agents[who]);
   if (need(isObject(s.tavern), 'tavern is missing')) {
     const t = s.tavern;
-    need(Array.isArray(t.table) && t.table.every(speaker), 'tavern.table must list agents, and the king if he sits');
+    need(Array.isArray(t.table) && t.table.every(speaker), 'tavern.table must list agents, and the Patron if he sits');
     need(t.topic === null || isText(t.topic), 'tavern.topic must be a text or null');
     need(t.summons === null || (isObject(t.summons) && Array.isArray(t.summons.teams) && t.summons.teams.every((id) => teams[id]) && (t.summons.topic === null || isText(t.summons.topic)) && isTime(t.summons.time)), 'tavern.summons must be null or { teams, topic, time }');
     if (need(Array.isArray(t.conversation), 'tavern.conversation must be a list')) {

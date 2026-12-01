@@ -4,9 +4,9 @@ This folder holds the facts of Jala Land and its state. Other parts meet it at f
 
 | File | What it is | Who writes it | Who reads it |
 | --- | --- | --- | --- |
-| `facts.json` | what does not change by itself: the islands, the teams, the agents, the roles, the clock's settings, the hours of the land's life, the orders the king may give | a person | everything |
+| `facts.json` | what does not change by itself: the islands, the teams, the agents, the roles, the clock's settings, the hours of the land's life, the orders the Patron may give | a person | everything |
 | `state.json` | what is true now: where each agent is and what it is doing, the figures, the recaps, the tavern, the petitions, the decrees | the launcher (or the simulator), whole and atomically | the map |
-| `orders.jsonl` | the king's orders, one JSON object per line, appended | the map's server | the launcher (or the simulator) |
+| `orders.jsonl` | the Patron's orders, one JSON object per line, appended | the map's server | the launcher (or the simulator) |
 | `verdicts.jsonl` | the judge's word on each day and week, one JSON object per line, appended | the judge (not built yet) | the launcher |
 | `judge.json` | what the chain says of each team's wallet: its value, its positions, its sends | the judge (not built yet) | the map's server (`/api/judge`), the launcher (each prompt's figures) |
 
@@ -41,9 +41,9 @@ put back when the simulator stops.
 ## The map's server
 
 `world/server.mjs` listens on 127.0.0.1 only (`--port`, 4100 by default). Its routes are listed at the top of the
-file: `/api/facts`, `/api/land`, `/api/judge` and `/api/sessions` read; `POST /api/orders` appends a king's order to
+file: `/api/facts`, `/api/land`, `/api/judge` and `/api/sessions` read; `POST /api/orders` appends one of the Patron's orders to
 `orders.jsonl`. `GET /api/book` gives each team's book of contracts from the signer, and `POST /api/book/accept` and
-`/api/book/refuse` (`{ team, chain, address }`) pass the king's answer to a proposed contract to the signer's owner
+`/api/book/refuse` (`{ team, chain, address }`) pass the Patron's answer to a proposed contract to the signer's owner
 routes. For these it reads, at each request, the signer's port from `<owner-dir>/signer/config.json` and the owner's
 token from `<owner-dir>/signer/tokens/owner.token` (`--owner-dir`, `~/.jala-land-owner` by default); the token goes to
 the signer and nowhere else. Every POST is refused (403) unless its `Origin` is the map's own
@@ -66,7 +66,7 @@ the owner's browser can post to the map.
   - `weekend`: when a team that takes the weekend off leaves (`leaves`: a weekday and an hour) and is back (`returns`).
   - `crossing`: how long the longest crossing of the sea lasts for someone watching, in seconds, and the shortest a
     crossing may be. `travel.mjs` computes every crossing from them.
-  - `contractUsableAfterHours`: the delay after which a contract a team proposed is shown as usable unless the king
+  - `contractUsableAfterHours`: the delay after which a contract a team proposed is shown as usable unless the Patron
     refused it. The signer keeps the rule; this is what the land shows of it.
 - `chains`: the chains the land's wallets live on, each with its id, the name every part uses for it (`base`,
   `ethereum`, `arbitrum`) and its block `explorer` (the map links a transaction to `<explorer>/tx/<hash>`). How each is reached (its RPC address) is not a fact of the land: it may carry a key, so it
@@ -74,14 +74,15 @@ the owner's browser can post to the map.
   the judge.
 - `sea.size`: the side of the sea in tiles. Every position is in tiles.
 - `roles`: each role an agent can have, with the word the map writes for it. The role with `decides: true` answers
-  for its team: its agent closes the day and writes to the king.
+  for its team: its agent closes the day and writes to the Patron.
 - `teams`: for each team its id, name, short name, island, mission (`liquidity` or `lending`), benchmark, boat and
   repository. `benchmark` names the judge's yardstick for the team's day, one of the kinds the judge knows:
   `hold-start-of-day` (what the wallet held at the start of the day, left alone, valued at its end) or
   `aave-v3-usdc-base` (a dollar supplied to Aave v3 USDC on Base for the same day).
 - `agents`: for each agent its id, team, role and sprite. The order of this list is the roster's order.
-- `king`: the id that names the king in the state and the orders (`king`), and how he is called and drawn when he
-  sits at the tavern.
+- `patron`: the id that names the Patron in the state and the orders (`patron`), and how he is called and drawn when he
+  sits at the tavern. `formerly` lists the ids the Patron had before (he was the king until 2026-12-01): the launcher
+  reads them as his in a state kept from then.
 - `orders`: every kind of order and its fields (see below).
 - `islands`: for each island its id, `kind`, name, position (`cx`, `cy`), radius and shape, its look (sand, green,
   trees), the `things` standing on it and its `spots`. A team island also has `plots`, the places (`[dx, dy]`) where
@@ -90,11 +91,11 @@ the owner's browser can post to the map.
   team beat its benchmark over the week that it is paid (0.2), `coinUsd` what a coin stands for ($0.01), `boats` the
   team boats from the least to the best, and `shop` what a team may buy: each item has an `id`, a `kind`, a `price`
   in coins and a `name` in words. The kind says what buying it does: `session` (a session of the launcher's kind
-  `session`, at `effort` if given, `perDay` at most), `petition` (a petition of the kind `petition` to the king, paid
+  `session`, at `effort` if given, `perDay` at most), `petition` (a petition of the kind `petition` to the Patron, paid
   back if he refuses it), `weekend` (the week's weekend off without a positive week), `build` (the image `img`, drawn
   at the island's plot number `plot`, with its anchor `a` and `scale`) and `boat` (the team sails `boat` from then on).
 
-An island's `kind` says what it is for: `team` (a team's home), `tavern`, `king`, `visit` (a touristic island) or
+An island's `kind` says what it is for: `team` (a team's home), `tavern`, `patron`, `visit` (a touristic island) or
 `sail` (reached by the ship only, on a sailing trip). A spot's `use` says what it is for: `work` (with the `role` it is
 kept for), `programs`, `meeting`, `rest`, `table`, `visit`. A thing may declare `works` (the animation that shows the
 team's programs running), `fire` (lit when someone is on the island) or `glow` (a light at night).
@@ -143,11 +144,11 @@ One JSON document. `state.mjs` holds the check every writer runs (`validateState
   - At a spot: `{ kind: "at", island, spot }`, the spot being one of the island's in the facts.
   - Crossing: `{ kind: "travelling", from, to, with, departedAt, arrivesAt }`, where `from` and `to` are
     `{ island, spot }` and `with` lists the agents on the same boat.
-- `tavern` has `table` (the agents seated, and `"king"` if the king sits), `topic`, `summons` (null, or
-  `{ teams, topic, time }`) and `conversation`, a list of `{ who, text, time }` where `who` is an agent or `"king"`.
+- `tavern` has `table` (the agents seated, and `"patron"` if the Patron sits), `topic`, `summons` (null, or
+  `{ teams, topic, time }`) and `conversation`, a list of `{ who, text, time }` where `who` is an agent or `"patron"`.
 - `petitions` is a list of `{ id, team, kind, text, time, usableAt, state }`. The kind is `contract`, `rpc`, `funds`,
   `platform` or `other`; the state is `waiting`, `granted` or `refused`. A contract has `usableAt`: when it becomes
-  usable unless the king refuses it.
+  usable unless the Patron refuses it.
 - `decrees` is a list of `{ id, team, text, time, readAt }`; `readAt` is null until the team has read it.
 - `postcards` is a list of `{ agent, island, text, time }`: what a visitor wrote from a touristic island.
 - `orders` is `{ lastCarriedOut, count }`: the id of the last order carried out, so that the map can say an order
@@ -178,7 +179,7 @@ the close of the day `life.weekEndsOn`; its line is written at that close.
 ## judge.json
 
 Written by the judge only, whole and atomically (a temporary file, then a rename), at least every hour. What the
-chain says of each team's wallet, valued by the owner's code; the map's desk pages show it as the king's figures.
+chain says of each team's wallet, valued by the owner's code; the map's desk pages show it as the Patron's figures.
 A figure that could not be read is null, never zero, and `problems` says why.
 
 ```
@@ -237,10 +238,10 @@ fields are declared in `facts.json` under `orders`, and the map's server refuses
 | `petition.answer` | `petition`, `answer` (`grant` or `refuse`) | changes the petition's state |
 | `decree` | `team`, `text` | records the decree; the team reads it at its next session |
 | `team.pause`, `team.resume` | `team` | stops the team's agents where they are, or lets them go on |
-| `team.call` | `team`, `text` (optional, 600 characters at most) | one more work turn for the team as soon as it can, the king's words at the top of each prompt |
+| `team.call` | `team`, `text` (optional, 600 characters at most) | one more work turn for the team as soon as it can, the Patron's words at the top of each prompt |
 | `tavern.summon` | `teams` (optional: all), `topic` (optional) | sends those teams to the tavern at once |
 | `tavern.dismiss` | | sends everyone home |
-| `tavern.say` | `text` | adds the king's line to the conversation; he sits at the table |
+| `tavern.say` | `text` | adds the Patron's line to the conversation; he sits at the table |
 
 ## The files of this folder
 
@@ -253,7 +254,7 @@ fields are declared in `facts.json` under `orders`, and the map's server refuses
 - `life.mjs`: the hours of the land's life, and the day an instant belongs to. Pure.
 - `state.mjs`: what a valid state is, and the empty land. Pure.
 - `travel.mjs`: how agents move over a state: who crosses together, how long a crossing lasts, the landing. Pure.
-- `petitions.mjs`, `orders.mjs`: a petition's life, and the king's orders that change only the record (an answer, a
+- `petitions.mjs`, `orders.mjs`: a petition's life, and the Patron's orders that change only the record (an answer, a
   decree, a pause, a resume), carried out the same way by the launcher and the simulator. Pure.
 - `verdicts.mjs`: the judge's last word on a day or a week, and a team's days or weeks in order, from the lines of
   `verdicts.jsonl`. Pure.

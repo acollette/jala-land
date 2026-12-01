@@ -25,7 +25,7 @@ export class Scene {
     this.state = null;
     this.live = new Map();
     this.offset = 0; // the server's clock minus this browser's
-    this.king = null;
+    this.patron = null;
     this.lost = 0; // agents whose place the map does not know
   }
 
@@ -73,10 +73,10 @@ export class Scene {
     for (const [key, group] of trips) this.startTrip(key, group);
     for (const group of moves.values()) this.startMove(group, now);
 
-    // The king has no boat: he is at the table when the state seats him there, and nowhere on the map otherwise.
-    const seated = state.tavern.table.includes(facts.king.id);
-    if (seated && !this.king) { this.king = this.newActor(facts.king.id, ids.length); this.king.agent = { ...facts.king, team: null, role: null }; this.settle(this.king, tablePlace()); }
-    if (!seated) this.king = null;
+    // The Patron has no boat: he is at the table when the state seats him there, and nowhere on the map otherwise.
+    const seated = state.tavern.table.includes(facts.patron.id);
+    if (seated && !this.patron) { this.patron = this.newActor(facts.patron.id, ids.length); this.patron.agent = { ...facts.patron, team: null, role: null }; this.settle(this.patron, tablePlace()); }
+    if (!seated) this.patron = null;
   }
 
   newActor(id, rank) {
@@ -204,7 +204,7 @@ export class Scene {
       if (!j.fromState && t >= j.plan.seconds) for (const actor of j.actors) if (actor) this.settle(actor, actor.bound);
     }
 
-    const settled = [...this.actors.values(), ...(this.king ? [this.king] : [])].filter((a) => a.ready && !a.journey);
+    const settled = [...this.actors.values(), ...(this.patron ? [this.patron] : [])].filter((a) => a.ready && !a.journey);
     for (const actor of settled) { this.idle(actor, tick); agents.push(this.draw(actor, { anim: actor.idle.target ? 'walk' : 'idle', lift: 0, key: actor.pos[0] + actor.pos[1], afloat: false, tick })); }
 
     // The boats at rest follow from where the agents are. A team's boat lies at its dock, or where the whole team

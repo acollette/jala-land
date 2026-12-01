@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { facts } from './facts.for-tests.mjs';
 import { DASH } from './format.js';
-import { when, amount, short, sinceFunded, txUrl, addressUrl, judgeProblem, deskInHash, seriesChart, pointAt, headHtml, kingHtml, viewHtml, allowanceHtml } from './desk.js';
+import { when, amount, short, sinceFunded, txUrl, addressUrl, judgeProblem, deskInHash, seriesChart, pointAt, headHtml, patronHtml, viewHtml, allowanceHtml } from './desk.js';
 
 const [team] = facts.teams, [chain] = facts.chains, HASH = `0x${'ab'.repeat(32)}`, ADDRESS = `0x${'12'.repeat(20)}`;
 const NOW = Date.parse('2026-12-01T12:00:00Z'), hours = (n) => new Date(NOW - n * 3600000).toISOString();
@@ -53,33 +53,33 @@ test('the chart draws known hours as lines, an unknown hour as a gap, the money 
   assert.doesNotMatch(seriesChart(full.series, null).svg, /funded/);
 });
 
-test('the king\'s figures: every field shown, a refusal with its reason, the hash linked, and nothing from the file unescaped', () => {
-  const html = kingHtml(team.id, { name: team.name, ...unknownDay }, judgeOf(full), NOW);
+test('the Patron\'s figures: every field shown, a refusal with its reason, the hash linked, and nothing from the file unescaped', () => {
+  const html = patronHtml(team.id, { name: team.name, ...unknownDay }, judgeOf(full), NOW);
   for (const piece of ['$210.00', '$200.00', '+5.00 %', 'held as at the start of the day', 'not paused', ADDRESS, 'Aave pool', `${chain.explorer}/tx/${HASH}`, 'refused: not on the allowed list &lt;x&gt;', 'USDC supplied', '$160.00']) assert.ok(html.includes(piece), piece);
   assert.ok(html.indexOf(`${chain.name} · aave-v3`) < html.indexOf(`${chain.name} · wallet`)); // by chain, then protocol
   assert.doesNotMatch(html, /<x>/);
   assert.doesNotMatch(html, /nothing new from the judge/);
-  assert.match(kingHtml(team.id, null, judgeOf(full), NOW + 5 * 3600000), /nothing new from the judge for 5 hours/);
+  assert.match(patronHtml(team.id, null, judgeOf(full), NOW + 5 * 3600000), /nothing new from the judge for 5 hours/);
 });
 
 test('a position valued by Zerion says so, and the others do not', () => {
   const vault = { chain: chain.name, protocol: 'morpho', what: 'USDC deposit', amount: 40, usd: 39.98, source: 'zerion' };
-  const html = kingHtml(team.id, null, judgeOf({ ...full, positions: [...full.positions, vault], fromZerion: 1 }), NOW);
+  const html = patronHtml(team.id, null, judgeOf({ ...full, positions: [...full.positions, vault], fromZerion: 1 }), NOW);
   assert.match(html, /1 of them valued by Zerion/);
   assert.match(html, /USDC deposit <span class="tag">valued by Zerion<\/span>/);
   assert.equal((html.match(/valued by Zerion<\/span>/g) ?? []).length, 1);
-  assert.doesNotMatch(kingHtml(team.id, null, judgeOf(full), NOW), /Zerion/);
+  assert.doesNotMatch(patronHtml(team.id, null, judgeOf(full), NOW), /Zerion/);
 });
 
 test('an unknown figure is a dash, never zero; no judge, or no word of this team, is said plainly', () => {
   const empty = { address: null, paused: null, valuedAt: null, value: null, funded: null, positions: [], series: [], benchmark: { kind: team.benchmark, name: 'x' }, sends: [], problems: ['the RPC did not answer'] };
-  const html = kingHtml(team.id, { name: team.name, ...unknownDay }, judgeOf(empty), NOW);
+  const html = patronHtml(team.id, { name: team.name, ...unknownDay }, judgeOf(empty), NOW);
   assert.doesNotMatch(html, /\$0\.00|\+0\.00/);
   assert.ok((html.match(new RegExp(DASH, 'g')) ?? []).length >= 8);
   for (const piece of ['the RPC did not answer', 'No hour has been valued yet', 'found no position', 'sent nothing']) assert.ok(html.includes(piece), piece);
-  assert.match(kingHtml(team.id, null, { data: null, problem: judgeProblem(503) }, NOW), /class="notice">The judge is not running/);
-  assert.match(kingHtml(team.id, { name: team.name }, { data: { version: 1, teams: {} }, problem: null }, NOW), /says nothing of/);
-  assert.doesNotMatch(kingHtml(team.id, null, judgeOf({ ...empty, positions: 'oops', sends: [null, 3], series: {} }), NOW), /undefined|NaN/);
+  assert.match(patronHtml(team.id, null, { data: null, problem: judgeProblem(503) }, NOW), /class="notice">The judge is not running/);
+  assert.match(patronHtml(team.id, { name: team.name }, { data: { version: 1, teams: {} }, problem: null }, NOW), /says nothing of/);
+  assert.doesNotMatch(patronHtml(team.id, null, judgeOf({ ...empty, positions: 'oops', sends: [null, 3], series: {} }), NOW), /undefined|NaN/);
 });
 
 test('the team\'s view is marked as its own, with its date; its allowance is what it spent of the cap', () => {

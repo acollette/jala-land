@@ -1,6 +1,6 @@
 // The simulated life of the land, as pure steps over a state: the working day, the verdict at the close, the tavern
 // night after a positive day and night work otherwise, the sail back at dawn, a weekend off after a positive week,
-// and the king's orders carried out as the launcher will. No clock and no disk here (sim.mjs has them).
+// and the Patron's orders carried out as the launcher will. No clock and no disk here (sim.mjs has them).
 //
 // Every team goes through the same steps. What differs between teams and islands is read from the facts: an island's
 // kind, a spot's use, a team's mission.
@@ -33,7 +33,7 @@ export function makeSim(facts) {
   const hub = islandsOfKind(facts, 'tavern')[0], table = { island: hub.id, spot: spotFor(hub, 'table') };
   const reef = islandsOfKind(facts, 'sail')[0] ?? null, visits = islandsOfKind(facts, 'visit');
   const missionOf = (teamId) => teamOf(facts, teamId)?.mission;
-  const KING = facts.king.id; // how the king is named among those who sit and speak
+  const PATRON = facts.patron.id; // how the Patron is named among those who sit and speak
 
   // ---------------------------------------------------------------- chance
 
@@ -88,7 +88,7 @@ export function makeSim(facts) {
     state.simulated = true;
     state.clock.speed = speed;
     state.clock.epoch = { real: iso(realNow), land: iso(landStart) };
-    state.sim = { seed, rng: seed >>> 0, cursor: Math.floor(landStart / MIN) * MIN, firstWeek: true, teams: {}, trip: null, petitions: 0, talk: { open: false, king: false, fresh: false, said: 0, bound: 0, nextAt: 0, turn: 0, reply: false, used: {} } };
+    state.sim = { seed, rng: seed >>> 0, cursor: Math.floor(landStart / MIN) * MIN, firstWeek: true, teams: {}, trip: null, petitions: 0, talk: { open: false, patron: false, fresh: false, said: 0, bound: 0, nextAt: 0, turn: 0, reply: false, used: {} } };
     const today = dayOf(landStart), monday = mondayOf(today), z = zoned(landStart, tz);
     for (const [id, team] of Object.entries(state.teams)) {
       const st = (state.sim.teams[id] = { night: 'work', leave: false, summoned: false, closed: [], target: null });
@@ -246,18 +246,18 @@ export function makeSim(facts) {
     const tavern = state.tavern, st = state.sim.talk;
     const seated = Object.keys(state.agents).filter((id) => { const w = state.agents[id].where; return w.kind === 'at' && w.island === table.island && w.spot === table.spot; });
     if (!seated.length) {
-      if (st.open) { st.open = false; st.king = false; }
-      tavern.table = st.king ? [KING] : [];
+      if (st.open) { st.open = false; st.patron = false; }
+      tavern.table = st.patron ? [PATRON] : [];
       return;
     }
     if (!st.open) {
-      // A new evening: yesterday's talk is cleared at its first word, unless the king is already at the table.
+      // A new evening: yesterday's talk is cleared at its first word, unless the Patron is already at the table.
       st.open = true; st.said = 0; st.turn = 0; st.reply = false; st.bound = life.talkRounds * seated.length; st.used = {};
-      st.fresh = !st.king;
+      st.fresh = !st.patron;
       tavern.topic = tavern.summons?.topic ?? pick(state, TOPICS);
       st.nextAt = t + 2 * MIN;
     }
-    tavern.table = [...seated, ...(st.king ? [KING] : [])];
+    tavern.table = [...seated, ...(st.patron ? [PATRON] : [])];
     const speakers = seated.filter((id) => working(state, state.agents[id].team));
     if (!speakers.length || t < st.nextAt || st.said >= st.bound) return;
     const who = speakers[st.turn++ % speakers.length], agent = state.agents[who];
@@ -287,7 +287,7 @@ export function makeSim(facts) {
     else if (z.minutes === close) closeDay(state, t);
     else if (z.minute === 0) for (const id of Object.keys(state.teams)) value(state, id, t);
     // Dawn: the night at the tavern is over, and so is a summons nobody ended.
-    if (z.minutes === DAWN) { for (const st of Object.values(state.sim.teams)) { st.night = 'work'; st.summoned = false; } state.tavern.summons = null; state.sim.talk.king = false; }
+    if (z.minutes === DAWN) { for (const st of Object.values(state.sim.teams)) { st.night = 'work'; st.summoned = false; } state.tavern.summons = null; state.sim.talk.patron = false; }
     weekend(state, z);
     grantByDelay(state, t);
     if (z.minute === 0 && z.minutes >= MORNING && z.minutes < close) {
@@ -306,7 +306,7 @@ export function makeSim(facts) {
   }
 
   /**
-   * Carry out one of the king's orders (a line of orders.jsonl) at the land's time `t`, as the launcher will.
+   * Carry out one of the Patron's orders (a line of orders.jsonl) at the land's time `t`, as the launcher will.
    * Returns what was done, in words. An order that names nothing known is left alone.
    */
   function applyOrder(state, order, t) {
@@ -321,13 +321,13 @@ export function makeSim(facts) {
       done = `summoned ${teams.join(' and ')}`;
     } else if (order.kind === 'tavern.dismiss') {
       for (const st of Object.values(sim.teams)) { st.summoned = false; st.night = 'work'; }
-      state.tavern.summons = null; sim.talk.king = false;
+      state.tavern.summons = null; sim.talk.patron = false;
       done = 'everyone sent home';
     } else if (order.kind === 'tavern.say' && typeof order.text === 'string') {
-      sim.talk.king = true; sim.talk.reply = true; sim.talk.fresh = false; sim.talk.bound = Math.max(sim.talk.bound, sim.talk.said + 2);
-      state.tavern.conversation.push({ who: KING, text: order.text, time: iso(t) });
+      sim.talk.patron = true; sim.talk.reply = true; sim.talk.fresh = false; sim.talk.bound = Math.max(sim.talk.bound, sim.talk.said + 2);
+      state.tavern.conversation.push({ who: PATRON, text: order.text, time: iso(t) });
       sim.talk.nextAt = Math.min(sim.talk.nextAt || Infinity, t + 3 * MIN);
-      done = 'the king spoke';
+      done = 'the Patron spoke';
     }
     markCarriedOut(state, order);
     // At once, not at the next minute: a summons sends the agents to the tavern now.

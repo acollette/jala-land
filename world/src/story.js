@@ -43,6 +43,6 @@ export function story(state, landMs) {
   const lines = [`${WEEKDAY_NAMES[m.z.weekday]}, ${m.label.slice(4)} in ${state.clock.timezone.split('/').pop().replace('_', ' ')}. The day closes at ${state.clock.dayClosesAt}.`];
   for (const id of Object.keys(state.teams)) lines.push(teamSentence(state, id, landMs));
   const waiting = state.petitions.filter((p) => p.state === 'waiting').length;
-  if (waiting) lines.push(`${waiting} petition${waiting > 1 ? 's wait' : ' waits'} for the king.`);
+  if (waiting) lines.push(`${waiting} petition${waiting > 1 ? 's wait' : ' waits'} for the Patron.`);
   return { ...m, lines };
 }

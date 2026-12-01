@@ -1,4 +1,4 @@
-// The launcher at work: the effects around the tick. It reads the king's orders and the judge's files from the
+// The launcher at work: the effects around the tick. It reads the Patron's orders and the judge's files from the
 // land's folder, takes off each team's desk the wake its program asked for (wake.mjs), lets tick.mjs decide, starts
 // the sessions it returns (session.mjs), follows each while it runs (the agent's `activity` in the state), and when
 // one ends writes the ledger, reads the team's desk (and takes off it a question for a teammate and its answer, and

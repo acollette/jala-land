@@ -6,7 +6,7 @@ import { notebook, openTalk } from './conversation.mjs';
 import { tableOf } from './schedule.mjs';
 import { testFacts } from './testing.mjs';
 
-const facts = testFacts(), king = facts.king.id, T = Date.parse('2026-12-01T10:00:00Z'), [team, other] = facts.teams.map((t) => t.id);
+const facts = testFacts(), patron = facts.patron.id, T = Date.parse('2026-12-01T10:00:00Z'), [team, other] = facts.teams.map((t) => t.id);
 const land = () => { const state = emptyLand(facts, T); notebook(state); return state; };
 let n = 0;
 const give = (state, order, t = T) => applyOrder(state, { id: `o-${++n}`, ...order }, { facts, now: t });
@@ -27,7 +27,7 @@ test('a petition\'s answer changes its state and is told to the team by a decree
   state.petitions.push(newPetition(facts, { id: 'p-funds', team, kind: 'funds', text: 'gas' }, T), newPetition(facts, { id: 'p-contract', team: other, kind: 'contract', text: 'a router' }, T));
   assert.equal(give(state, { kind: 'petition.answer', petition: 'p-funds', answer: 'refuse' }), 'petition p-funds refused');
   assert.equal(give(state, { kind: 'petition.answer', petition: 'p-contract', answer: 'grant' }), 'petition p-contract granted');
-  assert.deepEqual(state.petitions.map((p) => [p.state, p.by]), [['refused', king], ['granted', king]]);
+  assert.deepEqual(state.petitions.map((p) => [p.state, p.by]), [['refused', patron], ['granted', patron]]);
   assert.deepEqual(state.decrees.map((d) => [d.team, d.text]), [[team, 'Your petition (funds: gas) is refused.']]);
   assert.deepEqual(validateState(state, facts), []);
 });
@@ -39,8 +39,8 @@ test('a summons is in force for the teams it names (all of them when it names no
   give(state, { kind: 'tavern.summon', teams: [other, 'nobody'] }, T + 1000);
   assert.deepEqual(state.tavern.summons, { teams: [other], topic: null, time: new Date(T + 1000).toISOString() });
   openTalk(state, facts, { id: 'tavern@2026-12-01', kind: 'tavern', place: tableOf(facts), speakers: facts.agents.map((a) => a.id), topic: null, until: T + 1, day: '2026-12-01' }, 1);
-  assert.equal(give(state, { kind: 'tavern.say', text: 'Well done.' }), 'the king spoke');
-  assert.deepEqual([state.tavern.conversation.map((l) => [l.who, l.text]), state.tavern.table], [[[king, 'Well done.']], [king]]);
+  assert.equal(give(state, { kind: 'tavern.say', text: 'Well done.' }), 'the Patron spoke');
+  assert.deepEqual([state.tavern.conversation.map((l) => [l.who, l.text]), state.tavern.table], [[[patron, 'Well done.']], [patron]]);
   assert.equal(give(state, { kind: 'tavern.dismiss' }), 'everyone sent home');
   assert.deepEqual([state.tavern.summons, state.launcher.talk, state.launcher.sentHome, state.tavern.table], [null, null, '2026-12-01', []]);
   assert.deepEqual(validateState(state, facts), []);

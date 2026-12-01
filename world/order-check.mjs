@@ -1,4 +1,4 @@
-// Checking one of the king's orders before it is recorded. The orders the land accepts are declared in its facts
+// Checking one of the Patron's orders before it is recorded. The orders the land accepts are declared in its facts
 // (`orders`: one entry per kind, one entry per field with what it is); this is the one reading of that declaration.
 // Pure.
 

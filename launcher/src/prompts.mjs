@@ -2,7 +2,7 @@
 // judge (scores.mjs), what kind of session this is and what it must leave behind (the team's desk/README.md), what
 // was granted and what is left of the allowance, where the new decrees are, at work what becomes of the team's
 // program, how it may wake the team and how to ask a teammate, in an exchange the question or its answer, at a wake
-// why the program called, in a turn the king called his words, the team's purse and its shop, and at a table the
+// why the program called, in a turn the Patron called his words, the team's purse and its shop, and at a table the
 // topic and the talk so far. Plain templates, pure. A prompt states only what the launcher knows: a figure it does
 // not have is not written, or written "–".
 
@@ -16,9 +16,9 @@ import { itemOf, purseLine, shopLines, weekendEarned } from './purse.mjs';
 const titled = (name) => name.toLowerCase().replace(/(^|[\s'])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace("'S", "'s").replace(/^The /, 'the ');
 const roleWords = (role) => role.replace(/-/g, ' ');
 
-/** How an agent is called before it has a name: "the quant of the AMM team". The king is called as the facts call him. */
+/** How an agent is called before it has a name: "the quant of the AMM team". The Patron is called as the facts call him. */
 export function called(facts, who) {
-  if (who === facts.king.id) return facts.king.name;
+  if (who === facts.patron.id) return facts.patron.name;
   const agent = facts.agents.find((a) => a.id === who);
   return agent ? `the ${roleWords(agent.role)} of ${teamOf(facts, agent.team).name}` : String(who);
 }
@@ -67,13 +67,13 @@ function askLine(facts, config, spec) {
   return `To ask a teammate (${mates.join(', ')}), leave one question in ${ASK_FILE} as { "to": "<its id or role>", "text": "<${ASK_MAX} characters at most>" }: when you stop, the launcher wakes it to answer at once and resumes this session with the answer. ${config.askRounds} question${config.askRounds > 1 ? 's' : ''} a turn at most.`;
 }
 
-/** Who the team works for, told in every session that works on the book: the king is also its investor. */
+/** Who the team works for, told in every session that works on the book: the Patron is also its investor. */
 export function investorLine(facts) {
-  const king = facts.king.name, King = king.charAt(0).toUpperCase() + king.slice(1);
-  return `${King} is also your team's investor: you manage ${king}'s money, and your salary is a share of what you earn above the benchmark. ${King} wants the truth before good news: say early when something goes wrong, disagree when you think ${king} is wrong, never hide a loss. ${King} judges your reasoning, not your luck: a careful week that lost is worth more than a reckless one that won.`;
+  const patron = facts.patron.name, Patron = patron.charAt(0).toUpperCase() + patron.slice(1);
+  return `${Patron} is also your team's investor: you manage ${patron}'s money, and your salary is a share of what you earn above the benchmark. ${Patron} wants the truth before good news: say early when something goes wrong, disagree when you think ${patron} is wrong, never hide a loss. ${Patron} judges your reasoning, not your luck: a careful week that lost is worth more than a reckless one that won.`;
 }
 
-const decreesLine = (files) => (files.length ? `The king has decreed since your team last read him: ${files.join(', ')}. Read ${files.length > 1 ? 'them' : 'it'} before anything else.` : 'There is no new decree.');
+const decreesLine = (files) => (files.length ? `The Patron has decreed since your team last read him: ${files.join(', ')}. Read ${files.length > 1 ? 'them' : 'it'} before anything else.` : 'There is no new decree.');
 const leaveBehind = (journalDate) => `Before you stop: replace desk/handoff.md, add your lines to desk/journal/${journalDate}.md, and commit your work with git, with a message that says what changed.`;
 
 // The day's figures are in the scores at the top of the prompt.
@@ -95,7 +95,7 @@ const heard = (facts, lines) => (lines.length ? lines.map((l) => `- ${called(fac
 const TABLES = {
   tavern: (place) => `at the table of ${place}, the night your team earned`,
   sail: (place) => `on a sailing trip, at ${place}`,
-  summons: (place) => `at the table of ${place}, summoned by the king`,
+  summons: (place) => `at the table of ${place}, summoned by the Patron`,
 };
 
 const KINDS = {
@@ -120,7 +120,7 @@ const KINDS = {
   ],
   close: ({ facts, spec, team, journal }) => [
     `This is the close of ${spec.day}. ${verdictLine(team.day)}`,
-    `Write desk/recap/${spec.day}.md for the king as desk/README.md lays it out (Did, Discussed, Plan; eight lines in all; what happened, not what was hoped), and say in desk/next.json what the team does next: its model, its effort, and tonight: ${nightChoices(facts, team)}`,
+    `Write desk/recap/${spec.day}.md for the Patron as desk/README.md lays it out (Did, Discussed, Plan; eight lines in all; what happened, not what was hoped), and say in desk/next.json what the team does next: its model, its effort, and tonight: ${nightChoices(facts, team)}`,
     `Then hold what the team planned for the day against the judge's figures above, and keep desk/lessons.md: add the day's lesson if there is one (what was decided, what came of it, what to do next time), and strike any lesson the figures have since proved wrong. Thirty lines at most: it is read at the start of every work turn.`,
     leaveBehind(journal),
   ],
@@ -129,7 +129,7 @@ const KINDS = {
     const so = heard(facts, state.tavern.conversation), where = `You are ${TABLES[talk.kind](place)}, with ${others.join(' and ')}.`;
     if (spec.part === 'home') return [
       `The talk is over: you were ${TABLES[talk.kind](place)}.${so ? ` All of it:\n${so}` : ' Nothing was said.'}`,
-      `Write what you take home in desk/ideas.md, with where it came from, and commit it. Then answer with a summary of the talk for the king and nothing else, three lines at most: it is added to your team's recap of ${talk.day}.`,
+      `Write what you take home in desk/ideas.md, with where it came from, and commit it. Then answer with a summary of the talk for the Patron and nothing else, three lines at most: it is added to your team's recap of ${talk.day}.`,
     ];
     return [
       `${where} ${talk.topic ? `The topic: ${talk.topic}` : 'No topic was set: speak of what is worth telling.'}`,
@@ -151,7 +151,7 @@ const KINDS = {
   },
   postcard: ({ facts, spec }) => {
     const island = islandOf(facts, spec.island);
-    return [`You are visiting ${titled(island.name)}${island.sub ? ` (${island.sub})` : ''} on the weekend off your team earned. Answer with a postcard for the king and nothing else: one paragraph, what you find here and what it makes you think of. Change no file.`];
+    return [`You are visiting ${titled(island.name)}${island.sub ? ` (${island.sub})` : ''} on the weekend off your team earned. Answer with a postcard for the Patron and nothing else: one paragraph, what you find here and what it makes you think of. Change no file.`];
   },
 };
 
@@ -166,8 +166,8 @@ const SCORED = new Set(['work', 'close', 'answer', 'wake', 'research']), SHOPPIN
 export function promptFor(spec, { facts, config, state, now, judge = null, verdicts = [] }) {
   const team = state.teams[spec.team], agent = state.agents[spec.agent];
   const head = `You are the ${roleWords(agent.role)} of ${team.name}, of ${islandName(facts, team.island)}. ${timeLine(facts, now)}`;
-  // A turn the king called for (call.mjs) starts with his words.
-  const call = spec.call && `The king called you to work now.${spec.call.text ? ` His words: ${spec.call.text}` : ''}`;
+  // A turn the Patron called for (call.mjs) starts with his words.
+  const call = spec.call && `The Patron called you to work now.${spec.call.text ? ` His words: ${spec.call.text}` : ''}`;
   // A session the team bought with its coins (purse.mjs) says so.
   const bought = spec.bought && `Your team bought this session with its coins: ${itemOf(facts, spec.bought.item)?.name ?? spec.bought.item}.`;
   const scores = SCORED.has(spec.kind) ? [scoreLines(facts, { judge, verdicts, teamId: spec.team, day: spec.day }), purseLine(team.purse), investorLine(facts)] : [];

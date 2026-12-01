@@ -1,4 +1,4 @@
-// A team's desk page, as HTML: what the king's judge says of the team's wallet (judge.json, from /api/judge), what
+// A team's desk page, as HTML: what the Patron's judge says of the team's wallet (judge.json, from /api/judge), what
 // the team says of its own book (its `view` in the state), and what its day has spent (its `allowance`). Pure: the
 // state, the judge's file and the clock are given, and every text that came from a file is escaped. An unknown figure
 // is "–", never zero. Nothing here knows a team or a chain by its name: the chains' explorers are facts of the land.
@@ -32,7 +32,7 @@ export function deskInHash(hash) {
 export const amount = (x) => (isNumber(x) ? String(Number(x.toPrecision(6))) : DASH);
 /** "0x1234…abcd". */
 export const short = (hex) => (typeof hex === 'string' && hex.length > 14 ? `${hex.slice(0, 6)}…${hex.slice(-4)}` : String(hex ?? DASH));
-/** What the wallet made of what the king put in, as a fraction; null when either is unknown. */
+/** What the wallet made of what the Patron put in, as a fraction; null when either is unknown. */
 export const sinceFunded = (value, funded) => (isNumber(value) && isNumber(funded) && funded > 0 ? value / funded - 1 : null);
 
 /** A chain's explorer as facts.json `chains` gives it, or null. */
@@ -53,7 +53,7 @@ export function addressUrl(chain, address) {
 
 /** The sentence the page shows when the judge's file could not be had, by the server's answer (0: no answer). */
 export function judgeProblem(status) {
-  if (status === 503) return 'The judge is not running: the land has no judge.json yet, so the king\'s figures are unknown.';
+  if (status === 503) return 'The judge is not running: the land has no judge.json yet, so the Patron\'s figures are unknown.';
   if (status === 500) return 'The judge\'s file cannot be read: the land\'s judge.json is not JSON.';
   if (status === 404) return 'This map\'s server is older than the desk page and does not pass the judge\'s figures: restart it.';
   if (status === 0) return 'The map\'s server does not answer.';
@@ -110,11 +110,11 @@ export function headHtml(teamId, team, simulated) {
 }
 
 /**
- * The king's figures: what the judge says of the team's wallet, the day and the week against the benchmark (the
+ * The Patron's figures: what the judge says of the team's wallet, the day and the week against the benchmark (the
  * judge's verdicts, as the state carries them), the hourly chart, the positions, the last sends.
  * `judge` is { data, problem }: the judge's file, or the sentence that says why there is none.
  */
-export function kingHtml(teamId, team, judge, now) {
+export function patronHtml(teamId, team, judge, now) {
   if (judge.problem) return `<p class="notice">${e(judge.problem)}</p>`;
   const j = judge.data?.teams?.[teamId];
   if (j === null || typeof j !== 'object') return `<p class="notice">The judge says nothing of ${e(team?.name ?? teamId)} yet.</p>`;

@@ -16,8 +16,8 @@ export const coins = (x) => (x == null || !Number.isFinite(x) ? DASH : `${x.toFi
 
 /** What is written over an agent's head: its name when it has one, else its team and role as the facts word them. */
 export const agentLabel = (agent) => agent.name ?? `${teamFact(agent.team)?.short ?? agent.team} ${roleLabel(agent.role)}`;
-/** Who sits or speaks at the tavern: an agent, or the king as the facts name him. */
-export const speakerLabel = (who, agents, king) => (who === king.id ? king.name : agents[who] ? agentLabel(agents[who]) : String(who));
+/** Who sits or speaks at the tavern: an agent, or the Patron as the facts name him. */
+export const speakerLabel = (who, agents, patron) => (who === patron.id ? patron.name : agents[who] ? agentLabel(agents[who]) : String(who));
 
 const titleCase = (s) => s.toLowerCase().replace(/(^|[\s'])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace("'S", "'s");
 export const islandName = (id) => { const i = island(id); return i ? titleCase(i.name).replace(/^The /, 'the ') : String(id); };

@@ -1,5 +1,5 @@
 // The simulator: the land's life before real agents exist. It owns state.json while it runs, plays the days on a
-// fast clock (sim-core.mjs) and carries out the king's orders from orders.jsonl as the launcher will. Everything it
+// fast clock (sim-core.mjs) and carries out the Patron's orders from orders.jsonl as the launcher will. Everything it
 // writes is invented and marked `simulated: true`, and so is the state as a whole.
 //
 //   node land/sim.mjs [--day-seconds 240] [--start mon-15:00] [--seed 1] [--force] [--state <file>] [--orders <file>]

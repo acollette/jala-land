@@ -86,7 +86,7 @@ export const isPlace = (p) => Boolean(p && island(p.island)?.spots?.[p.spot]);
 
 const firm = (x, y) => isLand(x, y) && isLand(x + 0.35, y) && isLand(x - 0.35, y) && isLand(x, y + 0.35) && isLand(x, y - 0.35);
 /**
- * The standing places of a spot, in tiles: one for each agent of the land and one for the king. The facts may give
+ * The standing places of a spot, in tiles: one for each agent of the land and one for the Patron. The facts may give
  * them (`seats`); otherwise the first is the spot itself and the others the nearest clear ground around it.
  */
 export function seatsOf(islandId, spotName) {

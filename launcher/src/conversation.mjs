@@ -1,4 +1,4 @@
-// A conversation between agents (a night at the tavern, a sailing trip, a summons by the king), one mechanism: the
+// A conversation between agents (a night at the tavern, a sailing trip, a summons by the Patron), one mechanism: the
 // speakers take turns for a declared number of rounds, each turn one small session whose answer is the speaker's
 // line; then each takes home what it keeps. The talk in progress is in the launcher's notebook (state.launcher.talk)
 // and its lines in the state's conversation. Pure steps over a state.
@@ -32,11 +32,11 @@ export function noticeOf(state, agentId) {
 /** The id of the talk a summons calls for. */
 export const summonsTalk = (state) => (state.tavern.summons ? `summons@${state.tavern.summons.time}` : null);
 
-/** Open a talk. What the king said while the speakers were on their way stays, and the first speaker hears it. */
+/** Open a talk. What the Patron said while the speakers were on their way stays, and the first speaker hears it. */
 export function openTalk(state, facts, { id, kind, place, speakers, topic, until, day }, rounds) {
   const lines = state.tavern.conversation;
   let from = lines.length;
-  while (from > 0 && lines[from - 1].who === facts.king.id) from--;
+  while (from > 0 && lines[from - 1].who === facts.patron.id) from--;
   state.tavern.conversation = lines.slice(from);
   state.tavern.topic = topic;
   notebook(state).talk = { id, kind, place, speakers, topic, day, until, turn: 0, turns: rounds * speakers.length, phase: 'talking', took: [] };
@@ -45,7 +45,7 @@ export function openTalk(state, facts, { id, kind, place, speakers, topic, until
 /** Whose turn it is. */
 export const speakerAt = (talk) => talk.speakers[talk.turn % talk.speakers.length];
 
-/** A line said at the table, by an agent or by the king. */
+/** A line said at the table, by an agent or by the Patron. */
 export function addLine(state, who, text, t) {
   const said = text.trim();
   if (!said) return;
@@ -53,11 +53,11 @@ export function addLine(state, who, text, t) {
   state.tavern.conversation.splice(0, Math.max(0, state.tavern.conversation.length - LINES_KEPT));
 }
 
-/** The king speaks: his line is in the conversation, he sits at the table, and the talk lasts until someone has answered. */
-export function kingSpeaks(state, facts, text, t) {
-  const talk = notebook(state).talk, king = facts.king.id;
-  addLine(state, king, text, t);
-  if (!state.tavern.table.includes(king)) state.tavern.table.push(king);
+/** The Patron speaks: his line is in the conversation, he sits at the table, and the talk lasts until someone has answered. */
+export function patronSpeaks(state, facts, text, t) {
+  const talk = notebook(state).talk, patron = facts.patron.id;
+  addLine(state, patron, text, t);
+  if (!state.tavern.table.includes(patron)) state.tavern.table.push(patron);
   if (talk?.phase === 'talking') talk.turns = Math.max(talk.turns, talk.turn + 1);
 }
 
@@ -70,10 +70,10 @@ export function endTalk(state) {
   book.talk = null;
 }
 
-/** The king sends everyone home: the talk ends where it is, the summons too, and tonight's table stays empty. */
+/** The Patron sends everyone home: the talk ends where it is, the summons too, and tonight's table stays empty. */
 export function sendHome(state, facts, day) {
   endTalk(state);
   state.tavern.summons = null;
-  state.tavern.table = state.tavern.table.filter((who) => who !== facts.king.id);
+  state.tavern.table = state.tavern.table.filter((who) => who !== facts.patron.id);
   notebook(state).sentHome = day;
 }

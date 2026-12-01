@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadFacts, islandOf, islandsOfKind, spotFor, spotNames, longestSea } from './facts.mjs';
 import { validateState, emptyLand, VIEW_SHAPE } from './state.mjs';
 
-const facts = loadFacts(), KING = facts.king.id, fresh = () => emptyLand(facts, Date.parse('2026-11-30T12:00:00Z'));
+const facts = loadFacts(), PATRON = facts.patron.id, fresh = () => emptyLand(facts, Date.parse('2026-11-30T12:00:00Z'));
 const broken = (change) => { const s = fresh(); change(s); return validateState(s, facts); };
 const [agentId, otherId] = Object.keys(fresh().agents), [teamId] = Object.keys(fresh().teams);
 
@@ -44,7 +44,7 @@ test('what is not a state of the land is refused, with the reason', () => {
   assert.match(broken((s) => { s.agents[agentId].where.island = 'atlantis'; })[0], /is not an island of the land/);
   assert.match(broken((s) => { s.agents[agentId].where = { kind: 'flying' }; })[0], /must be at or travelling/);
   assert.match(broken((s) => { s.agents[agentId].role = 'pirate'; })[0], /role must be one of/);
-  assert.match(broken((s) => { s.agents[KING] = s.agents[agentId]; })[0], /names the king/);
+  assert.match(broken((s) => { s.agents[PATRON] = s.agents[agentId]; })[0], /names the Patron/);
   assert.match(broken((s) => { s.teams[teamId].status = 'asleep'; })[0], /status must be working or paused/);
   assert.match(broken((s) => { s.teams[teamId].day.verdict = 'maybe'; })[0], /verdict must be positive, negative or null/);
   assert.match(broken((s) => { s.teams[teamId].recaps.push({ day: '2026-11-30', did: 'x' }); })[0], /recaps\[0\]/);
@@ -60,7 +60,7 @@ test('a crossing is valid when it names two places, its company, and arrives aft
   const s = fresh(), hub = islandsOfKind(facts, 'tavern')[0], from = { ...s.agents[agentId].where };
   delete from.kind;
   const trip = { kind: 'travelling', from, to: { island: hub.id, spot: spotFor(hub, 'table') }, with: [otherId], departedAt: '2026-11-30T18:00:00Z', arrivesAt: '2026-11-30T19:40:00Z' };
-  s.agents[agentId].where = trip; s.tavern.table = [otherId, KING]; s.tavern.conversation = [{ who: KING, text: 'Welcome.', time: '2026-11-30T19:00:00Z' }];
+  s.agents[agentId].where = trip; s.tavern.table = [otherId, PATRON]; s.tavern.conversation = [{ who: PATRON, text: 'Welcome.', time: '2026-11-30T19:00:00Z' }];
   assert.deepEqual(validateState(s, facts), []);
   assert.match(broken((b) => { b.agents[agentId].where = { ...trip, arrivesAt: trip.departedAt }; })[0], /must arrive after it departs/);
   assert.match(broken((b) => { b.agents[agentId].where = { ...trip, with: [agentId] }; })[0], /with must list other agents/);

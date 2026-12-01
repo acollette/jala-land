@@ -1,10 +1,10 @@
-// A petition's life in a state of the land: asked by a team, answered by the king, or, for a contract, usable by
+// A petition's life in a state of the land: asked by a team, answered by the Patron, or, for a contract, usable by
 // itself after the declared delay. Pure steps over a state.
 
 const iso = (ms) => new Date(ms).toISOString();
 const ANSWERS = { grant: 'granted', refuse: 'refused' };
 
-/** A team's new petition, waiting for the king. A contract is usable after the declared delay unless he refuses it. */
+/** A team's new petition, waiting for the Patron. A contract is usable after the declared delay unless he refuses it. */
 export function newPetition(facts, { id, team, kind, text }, t) {
   return { id, team, kind, text, time: iso(t), usableAt: kind === 'contract' ? iso(t + facts.life.contractUsableAfterHours * 3600000) : null, state: 'waiting' };
 }

@@ -1,4 +1,4 @@
-// The king's orders that change only the land's record: a petition's answer, a decree, a pause, a resume. Whoever
+// The Patron's orders that change only the land's record: a petition's answer, a decree, a pause, a resume. Whoever
 // carries the orders out (the launcher, the simulator) does these the same way; the orders about the tavern depend
 // on who runs the table and stay with them. Pure steps over a state.
 
@@ -13,7 +13,7 @@ const KEPT_DECREES = 50;
 export function carryOut(state, order, t, facts) {
   const team = state.teams[order.team];
   if (order.kind === 'petition.answer') {
-    const p = answerPetition(state, order.petition, order.answer, t, facts.king.id);
+    const p = answerPetition(state, order.petition, order.answer, t, facts.patron.id);
     return p ? `petition ${p.id} ${p.state}` : null;
   }
   if (order.kind === 'decree' && team && typeof order.text === 'string') {

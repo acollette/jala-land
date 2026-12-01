@@ -76,21 +76,21 @@ test('recaps enter the state by their day, replaced when rewritten, oldest first
   mergeRecaps(t, [{ day: '2026-12-01', did: 'a', discussed: 'b', plan: 'c' }, { day: '2026-11-30', did: 'x', discussed: '', plan: 'z' }]);
   assert.deepEqual(t.recaps.map((r) => r.day), ['2026-11-30', '2026-12-01']);
   addTalkSummary(t, '2026-12-01', 'One.\n\nTwo.\nThree.\nFour.');
-  addTalkSummary(t, '2026-12-01', 'Later, with the king.');
+  addTalkSummary(t, '2026-12-01', 'Later, with the Patron.');
   addTalkSummary(t, '2026-12-02', 'Before any recap.');
   addTalkSummary(t, '2026-12-02', '  \n ');
-  assert.equal(t.recaps[1].discussed, 'b\nAt the table: One. Two. Three.\nAt the table: Later, with the king.');
+  assert.equal(t.recaps[1].discussed, 'b\nAt the table: One. Two. Three.\nAt the table: Later, with the Patron.');
   assert.deepEqual(t.recaps[2], { day: '2026-12-02', did: '', discussed: 'At the table: Before any recap.', plan: '', talks: ['Before any recap.'] });
   // The desk's file read again, or rewritten: the day's talks are still told.
   mergeRecaps(t, [{ day: '2026-12-01', did: 'a2', discussed: 'b2', plan: 'c2' }, { day: '2026-12-02', did: 'd', discussed: '', plan: 'p' }]);
-  assert.equal(t.recaps[1].discussed, 'b2\nAt the table: One. Two. Three.\nAt the table: Later, with the king.');
+  assert.equal(t.recaps[1].discussed, 'b2\nAt the table: One. Two. Three.\nAt the table: Later, with the Patron.');
   assert.deepEqual([t.recaps[2].did, t.recaps[2].discussed], ['d', 'At the table: Before any recap.']);
   mergeRecaps(t, Array.from({ length: 40 }, (_, k) => ({ day: `2027-01-${String(k + 1).padStart(2, '0')}`, did: '', discussed: '', plan: '' })));
   assert.deepEqual([t.recaps.length, t.recaps.at(-1).day], [30, '2027-01-40']);
   assert.deepEqual(validateState(state, facts), []);
 });
 
-test('a petition file becomes a petition once, waiting for the king; a contract has its delay', () => {
+test('a petition file becomes a petition once, waiting for the Patron; a contract has its delay', () => {
   const state = emptyLand(facts, T), files = [{ name: '001-router.md', markdown: 'contract: the router' }, { name: '002-gas.md', markdown: 'funds: gas' }];
   mergePetitions(state, facts, team, files, T);
   mergePetitions(state, facts, team, [...files, { name: '003-x.md', markdown: 'other: x' }], T + 1000);
@@ -100,7 +100,7 @@ test('a petition file becomes a petition once, waiting for the king; a contract 
 });
 
 test('a decree is a small file named by its order', () => {
-  assert.equal(decreeFile({ text: ' Hold the hedge. \n' }, '2026-12-01 10:00'), '# The king\'s decree of 2026-12-01 10:00\n\nHold the hedge.\n');
+  assert.equal(decreeFile({ text: ' Hold the hedge. \n' }, '2026-12-01 10:00'), '# The Patron\'s decree of 2026-12-01 10:00\n\nHold the hedge.\n');
   assert.equal(decreePath({ id: 'o-1796000000000-0001' }), 'desk/decrees/o-1796000000000-0001.md');
   assert.equal(decreePath({ id: '../../etc/passwd' }), 'desk/decrees/.._.._etc_passwd.md'); // an id never leads out of the folder
 });

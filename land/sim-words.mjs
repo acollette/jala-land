@@ -19,12 +19,12 @@ export const RECAPS = {
   liquidity: {
     did: ['Moved the range on the stable pair two ticks up and collected fees twice.', 'Rebalanced the volatile pool after the morning move; one hedge on Hyperliquid.', 'Kept the ranges; closed the thin pool where fees no longer paid the gas.', 'Widened the range before the data release and narrowed it after.'],
     discussed: ['Whether the fill model overstates flow at the 5 bps tier.', 'How much of the day came from fees and how much from the hedge.', 'A second pool on Base with deeper stable liquidity.', 'Gas spent on rebalancing against the fees it protects.'],
-    plan: ['Refit the model on this week\'s swaps and try a slower rebalance.', 'Test the wider range on a tenth of the funds.', 'Keep the hedge smaller overnight.', 'Ask the king for the new router if the numbers hold.'],
+    plan: ['Refit the model on this week\'s swaps and try a slower rebalance.', 'Test the wider range on a tenth of the funds.', 'Keep the hedge smaller overnight.', 'Ask the Patron for the new router if the numbers hold.'],
   },
   lending: {
     did: ['Moved a third of the USDC from Aave to the better market at noon.', 'Stayed in Aave: no market paid enough over it for the risk.', 'Split the funds across two markets and watched utilisation hourly.', 'Withdrew from the market whose rate fell under Aave after a large deposit.'],
     discussed: ['Whether the extra yield survives the gas of moving twice a day.', 'How fast utilisation falls after a large deposit.', 'A cap per market so that one exit never costs a day.', 'Reading the rate curve ahead instead of the current rate.'],
-    plan: ['Move only when the gap pays the gas within a day.', 'Model the rate after our own deposit before moving.', 'Keep a fifth in Aave as the floor.', 'Propose the new market to the king with its audit.'],
+    plan: ['Move only when the gap pays the gas within a day.', 'Model the rate after our own deposit before moving.', 'Keep a fifth in Aave as the floor.', 'Propose the new market to the Patron with its audit.'],
   },
 };
 
@@ -35,7 +35,7 @@ export const LINES = {
   },
   lending: {
     quant: ['Utilisation fell a full point after our own deposit. We are large for that market.', 'Aave is a dull benchmark and a hard one. It never makes a mistake.', 'I now model the rate after we move, not before.', 'Half of our edge is knowing when not to move.', 'Your idle USDC could sit in our market overnight. I have the numbers.'],
-    'asset-manager': ['Two moves a day is one too many at today\'s gas.', 'I keep a fifth in Aave. It lets me sleep, if I slept.', 'The new market pays more because fewer people trust it yet.', 'We missed the benchmark by two thousandths of a percent. It still counts as a miss.', 'Show me the audit and I will take it to the king.'],
+    'asset-manager': ['Two moves a day is one too many at today\'s gas.', 'I keep a fifth in Aave. It lets me sleep, if I slept.', 'The new market pays more because fewer people trust it yet.', 'We missed the benchmark by two thousandths of a percent. It still counts as a miss.', 'Show me the audit and I will take it to the Patron.'],
   },
 };
 export const OPENERS = ['To the table: {topic}.', 'First round on the day\'s winners. The matter: {topic}.', 'Sit down, sit down. So: {topic}.'];

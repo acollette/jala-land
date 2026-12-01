@@ -32,7 +32,7 @@ export const firstFor = (facts, teamId, kind) => (kind === 'close' ? deciderOf(f
  * A team now: { team, mode, place, due, waiting }. `place` is where its agents belong (null: where they are);
  * `due` is the one session that should start, { agent, kind, slot, ... }, or null; `waiting` says in words what the
  * team waits for or was not given. `done(slot, agent)` is the ledger's memory, `day` the land's day, `sentHome` the
- * day whose night the king emptied the tavern, and `since` when the launcher began to run this land: a turn or a
+ * day whose night the Patron emptied the tavern, and `since` when the launcher began to run this land: a turn or a
  * close whose hour struck before that is not owed.
  */
 export function teamNow({ facts, config, state, now, day, wish, done, sentHome, since }, teamId) {

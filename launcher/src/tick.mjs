@@ -1,5 +1,5 @@
 // One tick of the launcher, and the end of a session: what should happen now, decided from the clock, the state,
-// the ledger, the teams' wishes, the wakes their programs asked for, the king's calls to work, the judge's files and
+// the ledger, the teams' wishes, the wakes their programs asked for, the Patron's calls to work, the judge's files and
 // the purses' journal.
 // `tick` brings the state up to the instant (the day on the plaques, landings, where everyone belongs, the talk in
 // progress) and returns the sessions to start; it starts nothing itself. No clock, no disk, no process here: the same inputs give the same
@@ -51,7 +51,7 @@ function talkStep(state, ctx, plans, out) {
   if (talk) {
     if (talk.phase === 'talking') {
       while (talk.turn < talk.turns && paused(speakerAt(talk))) talk.turn++; // a paused team gets no turn
-      // Its time is up, its rounds are done, or the king has summoned to the table for another talk.
+      // Its time is up, its rounds are done, or the Patron has summoned to the table for another talk.
       const called = summonsTalk(state);
       if (now >= talk.until || talk.turn >= talk.turns || (called !== null && called !== talk.id)) talk.phase = 'closing';
     }
@@ -100,7 +100,7 @@ export function tick(state, ctx) {
   const askSessions = facts.teams.flatMap((t) => askStep(state, t.id, day) ?? []);
   // Then a wake its program asked for (wake.mjs), at once.
   const wakeSessions = facts.teams.flatMap((t) => wakeStep(state, { facts, config, now }, t.id) ?? []);
-  // Then the turn the king called for (call.mjs), before the schedule's.
+  // Then the turn the Patron called for (call.mjs), before the schedule's.
   const callSessions = plans.flatMap((p) => callStep(state, { facts, log: out.log }, p) ?? []);
   // Then a session it bought with its coins (purse.mjs), as soon as the agent it is for is at home.
   const boughtSessions = facts.teams.flatMap((t) => boughtStep(state, t.id) ?? []);
@@ -148,9 +148,9 @@ export function tick(state, ctx) {
   }
   sendTo(state, facts, wanted, now);
 
-  // The table: those who sit there, and the king for as long as someone sits with him.
+  // The table: those who sit there, and the Patron for as long as someone sits with him.
   const table = tableOf(facts), seated = Object.keys(state.agents).filter((id) => isAt(state.agents[id].where, table));
-  state.tavern.table = [...seated, ...(seated.length && state.tavern.table.includes(facts.king.id) ? [facts.king.id] : [])];
+  state.tavern.table = [...seated, ...(seated.length && state.tavern.table.includes(facts.patron.id) ? [facts.patron.id] : [])];
   return out;
 }
 

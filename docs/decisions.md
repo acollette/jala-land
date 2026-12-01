@@ -38,6 +38,8 @@ A line marked (default) was chosen by Claude because the owner had not spoken; t
 - 2026-12-01. The king is also the teams' investor: every session that works on the book is told so, that the
   team manages the king's money for a share of what it earns above the benchmark, that the king wants the truth before
   good news and a loss never hidden, and that the king judges reasoning, not luck.
+- 2026-12-01. The owner is the Patron, not the king: the title of an investor who funds the voyages, in the islands'
+  theme. King's Rock is Patron's Wharf. (Lines above and below that say "king" are read as "Patron".)
 - 2026-11-30. The king can summon agents to the tavern at any time, all of them or the teams he picks, with a topic
   if he wants, and sit at the table or read along. The teams' programs keep running meanwhile.
 

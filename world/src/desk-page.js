@@ -4,7 +4,7 @@
 
 import { teamFact } from './geo.js';
 import { usd } from './format.js';
-import { headHtml, kingHtml, viewHtml, allowanceHtml, seriesChart, pointAt, when } from './desk.js';
+import { headHtml, patronHtml, viewHtml, allowanceHtml, seriesChart, pointAt, when } from './desk.js';
 
 export class DeskPage {
   /** `root` is the page's <div>; `showRecaps(teamId)` opens the team's recaps in its island's panel. */
@@ -28,7 +28,7 @@ export class DeskPage {
     if (!teamFact(teamId)) return;
     this.teamId = teamId; this.cache = {};
     this.body.innerHTML = `<div data-live="head"></div>
-      <section><h3>The king's figures</h3><p class="quiet">What the judge reads from the chain, with the owner's code.</p><div data-live="king"></div></section>
+      <section><h3>The Patron's figures</h3><p class="quiet">What the judge reads from the chain, with the owner's code.</p><div data-live="patron"></div></section>
       <section><h3>What the team says</h3><div data-live="view"></div></section>
       <section><h3>Allowance today</h3><div data-live="allowance"></div></section>
       <section><h3>Recaps</h3><p>The team's recaps are in its island's panel. <button data-act="recaps">Read the recaps</button></p></section>`;
@@ -57,7 +57,7 @@ export class DeskPage {
     if (!this.isOpen) return;
     const team = state?.teams?.[this.teamId] ?? null;
     this.live('head', headHtml(this.teamId, team, state?.simulated));
-    this.live('king', kingHtml(this.teamId, team, judge, now));
+    this.live('patron', patronHtml(this.teamId, team, judge, now));
     this.live('view', viewHtml(team));
     this.live('allowance', allowanceHtml(team));
     const judged = judge.data?.teams?.[this.teamId];

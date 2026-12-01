@@ -8,21 +8,21 @@ import { verdictOf, UNKNOWN } from './verdicts.mjs';
 
 const facts = loadFacts(), T = Date.parse('2026-12-01T10:00:00Z'), HOUR = 3600000, [team] = facts.teams.map((t) => t.id);
 
-test('a petition waits for the king; a contract is usable by itself after the declared delay unless refused', () => {
+test('a petition waits for the Patron; a contract is usable by itself after the declared delay unless refused', () => {
   const state = emptyLand(facts, T), delay = facts.life.contractUsableAfterHours * HOUR;
   state.petitions.push(newPetition(facts, { id: 'a', team, kind: 'contract', text: 'a router' }, T), newPetition(facts, { id: 'b', team, kind: 'contract', text: 'a vault' }, T), newPetition(facts, { id: 'c', team, kind: 'funds', text: 'gas' }, T));
   assert.deepEqual(state.petitions.map((p) => p.usableAt), [new Date(T + delay).toISOString(), new Date(T + delay).toISOString(), null]);
-  assert.equal(answerPetition(state, 'b', 'refuse', T + HOUR, facts.king.id).state, 'refused');
-  assert.equal(answerPetition(state, 'nothing', 'grant', T, facts.king.id), null);
-  assert.equal(answerPetition(state, 'c', 'maybe', T, facts.king.id), null);
+  assert.equal(answerPetition(state, 'b', 'refuse', T + HOUR, facts.patron.id).state, 'refused');
+  assert.equal(answerPetition(state, 'nothing', 'grant', T, facts.patron.id), null);
+  assert.equal(answerPetition(state, 'c', 'maybe', T, facts.patron.id), null);
   grantByDelay(state, T + delay - 1);
   assert.deepEqual(state.petitions.map((p) => p.state), ['waiting', 'refused', 'waiting']);
   grantByDelay(state, T + delay);
-  assert.deepEqual(state.petitions.map((p) => [p.state, p.by ?? null]), [['granted', 'delay'], ['refused', facts.king.id], ['waiting', null]]);
+  assert.deepEqual(state.petitions.map((p) => [p.state, p.by ?? null]), [['granted', 'delay'], ['refused', facts.patron.id], ['waiting', null]]);
   assert.deepEqual(validateState(state, facts), []);
 });
 
-test('the king\'s plain orders change the record; anything else is left to whoever runs the table', () => {
+test('the Patron\'s plain orders change the record; anything else is left to whoever runs the table', () => {
   const state = emptyLand(facts, T);
   state.petitions.push(newPetition(facts, { id: 'p', team, kind: 'rpc', text: 'a node' }, T));
   assert.equal(carryOut(state, { id: 'o-1', kind: 'petition.answer', petition: 'p', answer: 'grant' }, T, facts), 'petition p granted');

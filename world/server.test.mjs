@@ -17,7 +17,7 @@ test('only the map\'s own files are served, and nothing reached by ".."', () => 
   for (const bad of ['/server.mjs', '/order-check.mjs', '/package.json', '/src/geo.test.mjs', '/../land/state.json', '/src/../../land/state.json', '/src/%2e%2e/%2e%2e/land/state.json', '/src/..%2f..%2fland%2fstate.json', '/assets/../server.mjs', '/.git/config', '/src/.hidden.js', '/src', '/%00', '/src\\..\\server.mjs', '/%E0%A4%A']) assert.equal(staticPath(bad, ROOT), null, bad);
 });
 
-test('the server passes the land on, records the king\'s orders, and never changes the state', async (t) => {
+test('the server passes the land on, records the Patron\'s orders, and never changes the state', async (t) => {
   const land = await mkdtemp(path.join(os.tmpdir(), 'jala-land-'));
   t.after(() => rm(land, { recursive: true, force: true }));
   await copyFile(path.join(ROOT, '../land/facts.json'), path.join(land, 'facts.json'));

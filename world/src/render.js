@@ -250,7 +250,7 @@ export class Renderer {
       }
     }
     for (const i of ISLANDS) for (const t of i.things) {
-      if (!t.label || z < 0.6 * dpr) continue; // read when the king looks closer
+      if (!t.label || z < 0.6 * dpr) continue; // read when the Patron looks closer
       const [x, y] = this.on(...thingAt(i, t));
       g.font = `${10 * dpr}px Departure, monospace`; g.fillStyle = '#f3e7b0';
       g.fillText(t.label, Math.round(x - g.measureText(t.label).width / 2), Math.round(y + 30 * z));

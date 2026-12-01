@@ -33,7 +33,7 @@
     { "id": "lend-quant", "team": "lend", "role": "quant", "sprite": "sonnet" },
     { "id": "lend-manager", "team": "lend", "role": "asset-manager", "sprite": "haiku" }
   ],
-  "king": { "id": "king", "name": "the king", "sprite": "king" },
+  "patron": { "id": "patron", "name": "the Patron", "sprite": "patron", "formerly": ["king"] },
   "purse": {
     "share": 0.2,
     "coinUsd": 0.01,
@@ -42,7 +42,7 @@
       { "id": "session", "kind": "session", "price": 5, "perDay": 2, "session": "work", "name": "an extra work session" },
       { "id": "deep-session", "kind": "session", "price": 8, "perDay": 1, "session": "work", "effort": "high", "name": "an extra work session at high effort" },
       { "id": "research", "kind": "session", "price": 15, "perDay": 1, "session": "research", "name": "a long session to build tools (backtests, simulators, monitoring), no trading" },
-      { "id": "data", "kind": "petition", "price": 25, "petition": "rpc", "name": "paid data or a dedicated RPC, asked of the king" },
+      { "id": "data", "kind": "petition", "price": 25, "petition": "rpc", "name": "paid data or a dedicated RPC, asked of the Patron" },
       { "id": "weekend", "kind": "weekend", "price": 20, "name": "this week's weekend off without a positive week" },
       { "id": "library", "kind": "build", "price": 60, "img": "buildings/archive", "a": 0.8, "scale": 0.7, "plot": 0, "name": "a library" },
       { "id": "fountain", "kind": "build", "price": 30, "img": "props/plazaFountain", "a": 0.9, "plot": 1, "name": "a fountain" },
@@ -128,7 +128,7 @@
       }
     },
     {
-      "id": "king", "kind": "king", "name": "KING'S ROCK", "sub": "petitions and decrees",
+      "id": "patron", "kind": "patron", "name": "PATRON'S WHARF", "sub": "petitions and decrees",
       "cx": 22, "cy": 14, "r": 4.2,
       "grass": 0.88, "sea": 1.2, "wob": 1.4, "sand": "rock", "green": "lush", "wood": 0.2,
       "trees": ["palm.b", "tree.pine.tall", "bush"],

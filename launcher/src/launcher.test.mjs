@@ -177,10 +177,10 @@ test('a day of two teams: the work turns in order, the close, the desk picked up
 
 const prompts = async (w, teamId) => (await readFile(path.join(w.repo(teamId), '.fake-claude.log'), 'utf8')).trim().split('\n').map((l) => { const { argv } = JSON.parse(l); return { name: argv[argv.indexOf('--name') + 1], prompt: argv[argv.indexOf('-p') + 1] }; });
 
-test('the king\'s orders: a summons seats the teams at once and they talk; his line is heard by the next speaker; decrees and answers reach the desks', async (t) => {
+test('the Patron\'s orders: a summons seats the teams at once and they talk; his line is heard by the next speaker; decrees and answers reach the desks', async (t) => {
   const DAY = '2026-12-01', speak = [{ when: 'It is your turn', result: 'A line.', record: true }, { when: 'take home', result: 'One line of summary.', record: true }, { when: 'work turn', record: true }];
   const w = await makeWorld(t, { rules: { [AMM]: speak, [LEND]: speak }, start: [DAY, 8, 0] });
-  const { facts, config } = w, [amm, lend] = facts.teams, hub = islandsOfKind(facts, 'tavern')[0], king = facts.king.id;
+  const { facts, config } = w, [amm, lend] = facts.teams, hub = islandsOfKind(facts, 'tavern')[0], patron = facts.patron.id;
   await mkdirAndWrite(path.join(w.repo(amm.id), 'desk/petitions/001-gas.md'), 'funds: forty dollars of gas on Base.\n');
   const launcher = await createLauncher({ config, now: w.clock.now, log: w.log });
   let state = await step(w, launcher, w.at(DAY, 10, 0)); // the 09:00 turn is in force: the first of each roster works
@@ -192,14 +192,14 @@ test('the king\'s orders: a summons seats the teams at once and they talk; his l
   await order(w, { kind: 'funds.back', team: amm.id }); // an order the launcher does not know
   await order(w, { kind: 'team.pause', team: 'nobody' });
   state = await step(w, launcher, w.at(DAY, 10, 1));
-  assert.deepEqual([state.orders.count, state.petitions[0].state, state.petitions[0].by], [4, 'granted', king]);
+  assert.deepEqual([state.orders.count, state.petitions[0].state, state.petitions[0].by], [4, 'granted', patron]);
   assert.deepEqual(state.decrees.map((d) => [d.team, d.text]), [[amm.id, 'Hold the hedge.'], [amm.id, 'Your petition (funds: forty dollars of gas on Base.) is granted.']]);
   const files = (await readdir(path.join(w.repo(amm.id), 'desk/decrees'))).sort();
   assert.equal(files.length, 2);
-  assert.match(await readFile(path.join(w.repo(amm.id), 'desk/decrees', files[0]), 'utf8'), /^# The king's decree of 2026-12-01 10:01\n\nHold the hedge\.\n$/);
+  assert.match(await readFile(path.join(w.repo(amm.id), 'desk/decrees', files[0]), 'utf8'), /^# The Patron's decree of 2026-12-01 10:01\n\nHold the hedge\.\n$/);
   assert.equal(w.lines.filter((l) => /skipped: it is no order the launcher knows/.test(l)).length, 2);
   const second = (await prompts(w, amm.id)).at(-1); // the manager's turn, started at 10:01, was told of both
-  assert.match(second.prompt, new RegExp(`The king has decreed since your team last read him: desk/decrees/${files[0]}, desk/decrees/${files[1]}\\. Read them before anything else\\.`));
+  assert.match(second.prompt, new RegExp(`The Patron has decreed since your team last read him: desk/decrees/${files[0]}, desk/decrees/${files[1]}\\. Read them before anything else\\.`));
   assert.ok(state.decrees.every((d) => d.readAt !== null));
 
   // The summons: everyone sails to the tavern at once; the talk starts only when all of them sit.
@@ -208,23 +208,23 @@ test('the king\'s orders: a summons seats the teams at once and they talk; his l
   assert.deepEqual(state.tavern.summons.teams, [amm.id, lend.id]);
   assert.ok(Object.values(state.agents).every((a) => a.where.kind === 'travelling' && a.where.to.island === hub.id));
   assert.deepEqual([state.tavern.conversation, state.launcher.talk], [[], null]);
-  // The king speaks before anyone has arrived: the first speaker hears it.
+  // The Patron speaks before anyone has arrived: the first speaker hears it.
   await order(w, { kind: 'tavern.say', text: 'Be brief.' });
   state = await step(w, launcher, w.at(DAY, 10, 3));
   const speakers = facts.agents.map((a) => a.id);
   assert.deepEqual([state.launcher.talk.kind, state.launcher.talk.speakers, state.tavern.topic], ['summons', speakers, 'What does gas cost you a day?']);
-  assert.deepEqual(state.tavern.table, [...speakers, king]);
-  assert.deepEqual(state.tavern.conversation.map((l) => [l.who, l.text]), [[king, 'Be brief.'], [speakers[0], 'A line.']]);
+  assert.deepEqual(state.tavern.table, [...speakers, patron]);
+  assert.deepEqual(state.tavern.conversation.map((l) => [l.who, l.text]), [[patron, 'Be brief.'], [speakers[0], 'A line.']]);
   const opening = (await prompts(w, amm.id)).at(-1);
   const turns = facts.life.talkRounds * speakers.length;
-  assert.ok(opening.prompt.includes(`summoned by the king, with ${speakers.slice(1).map((id) => called(facts, id)).join(' and ')}. The topic: What does gas cost you a day?`));
-  assert.ok(opening.prompt.includes(`The talk so far:\n- ${facts.king.name}: Be brief.\n\nIt is your turn (turn 1 of ${turns}`));
+  assert.ok(opening.prompt.includes(`summoned by the Patron, with ${speakers.slice(1).map((id) => called(facts, id)).join(' and ')}. The topic: What does gas cost you a day?`));
+  assert.ok(opening.prompt.includes(`The talk so far:\n- ${facts.patron.name}: Be brief.\n\nIt is your turn (turn 1 of ${turns}`));
 
   // A line said between two turns is in the conversation where it was said, and the next speaker is given it.
   await order(w, { kind: 'tavern.say', text: 'And the hedge?' });
   state = await step(w, launcher, w.at(DAY, 10, 4));
-  assert.deepEqual(state.tavern.conversation.map((l) => l.who), [king, speakers[0], king, speakers[1]]);
-  assert.ok((await prompts(w, amm.id)).at(-1).prompt.includes(`- ${called(facts, speakers[0])}: A line.\n- ${facts.king.name}: And the hedge?\n\nIt is your turn (turn 2 of ${turns}`));
+  assert.deepEqual(state.tavern.conversation.map((l) => l.who), [patron, speakers[0], patron, speakers[1]]);
+  assert.ok((await prompts(w, amm.id)).at(-1).prompt.includes(`- ${called(facts, speakers[0])}: A line.\n- ${facts.patron.name}: And the hedge?\n\nIt is your turn (turn 2 of ${turns}`));
 
   // A team paused in the middle of the talk gets no turn; the talk goes on without it.
   await order(w, { kind: 'team.pause', team: lend.id });
@@ -248,7 +248,7 @@ test('the king\'s orders: a summons seats the teams at once and they talk; his l
   await order(w, { kind: 'tavern.dismiss' });
   state = await step(w, launcher, w.clock.t + MIN);
   state = await step(w, launcher, w.clock.t + MIN);
-  assert.deepEqual([state.launcher.talk, state.tavern.summons, state.tavern.table.includes(king)], [null, null, false]);
+  assert.deepEqual([state.launcher.talk, state.tavern.summons, state.tavern.table.includes(patron)], [null, null, false]);
   assert.equal((await readLedger(pathsOf(config).ledger)).filter((e) => e.kind === 'talk').length, before);
   await launcher.stop();
 });
@@ -305,7 +305,7 @@ test('a team\'s program calls for a wake: its decider works at once, told the re
   await assert.rejects(readFile(wakeFile)); // taken off the desk
   const [woken] = await prompts(w, AMM);
   assert.equal(woken.name, decider);
-  assert.match(woken.prompt, /The judge values your team's wallet at \$101\.25, of \$100\.00 the king put in \(valued 2026-12-01 10:00\)\.\nToday so far: 2026-12-01, return – against – for the benchmark/);
+  assert.match(woken.prompt, /The judge values your team's wallet at \$101\.25, of \$100\.00 the Patron put in \(valued 2026-12-01 10:00\)\.\nToday so far: 2026-12-01, return – against – for the benchmark/);
   assert.match(woken.prompt, /This is a wake: your team's program called you at 10:01, saying: ETH moved 4 % in ten minutes\./);
   assert.equal(state.launcher.wakes[AMM].count, 1);
   await launcher.stop();
@@ -321,7 +321,7 @@ test('a team\'s program calls for a wake: its decider works at once, told the re
   await launcher.stop();
 });
 
-test('the king calls a team to work from the map: each of its roster works at once, his words on top; a restart keeps a call that waits', async (t) => {
+test('the Patron calls a team to work from the map: each of its roster works at once, his words on top; a restart keeps a call that waits', async (t) => {
   const DAY = '2026-12-01', w = await makeWorld(t, { start: [DAY, 10, 0], rules: { [AMM]: [{ record: true }], [LEND]: [{ record: true }] } }), { config } = w, roster = agentsOf(F, AMM).map((a) => a.id);
   const calls = async () => (await readLedger(pathsOf(config).ledger)).filter((e) => e.slot.startsWith('call@'));
   let launcher = await createLauncher({ config, now: w.clock.now, log: w.log });
@@ -339,12 +339,12 @@ test('the king calls a team to work from the map: each of its roster works at on
   assert.equal(state.launcher.calls[AMM], undefined);
   const said = await prompts(w, AMM);
   assert.deepEqual(said.map((p) => p.name), roster);
-  for (const p of said) assert.match(p.prompt, /\n\nThe king called you to work now\. His words: Look at the hedge\.\n\n[\s\S]*This is a work turn/);
+  for (const p of said) assert.match(p.prompt, /\n\nThe Patron called you to work now\. His words: Look at the hedge\.\n\n[\s\S]*This is a work turn/);
   assert.ok(w.lines.some((l) => l.includes(`(team.call): ${AMM} called to work`)));
   // A call without words says only that.
   await order(w, { kind: 'team.call', team: LEND });
   await step(w, launcher, w.at(DAY, 10, 4));
-  assert.match((await prompts(w, LEND))[0].prompt, /\n\nThe king called you to work now\.\n\n/);
+  assert.match((await prompts(w, LEND))[0].prompt, /\n\nThe Patron called you to work now\.\n\n/);
   await launcher.stop();
 });
 

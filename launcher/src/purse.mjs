@@ -70,7 +70,7 @@ function refusal(facts, item, wanted, { state, teamId, purse, day, journal }) {
       if (today >= item.perDay) return `${item.id} may be bought ${item.perDay} time${item.perDay === 1 ? '' : 's'} a day`;
       return wanted.for && !agentsOf(facts, teamId).some((a) => a.id === wanted.for || a.role === wanted.for) ? `"for" names nobody of the team: ${wanted.for}` : null;
     }
-    case 'petition': return wanted.note ? null : 'say in "note" what the king is asked for';
+    case 'petition': return wanted.note ? null : 'say in "note" what the Patron is asked for';
     case 'weekend':
       if (purse.passes.includes(mondayOf(day))) return 'this week\'s weekend off is bought already';
       return team.week.start === mondayOf(day) && team.week.verdict === 'positive' ? 'the week was positive: its weekend off is the team\'s already' : null;
@@ -86,7 +86,7 @@ function refusal(facts, item, wanted, { state, teamId, purse, day, journal }) {
 /**
  * What a session (`spec`) left in desk/buy.json, `wanted` (desk-read.mjs parseBuys), bought at `now` where the purse
  * allows it, in the order written. A session bought waits in the launcher's notebook to start (boughtStep), a paid
- * petition waits for the king, the rest is owned at once. The agent is told what was bought and what was not at its
+ * petition waits for the Patron, the rest is owned at once. The agent is told what was bought and what was not at its
  * next session. Returns the journal's new lines; the team's purse in the state is brought up to date.
  */
 export function buy(state, { facts, now, journal, verdicts }, spec, wanted) {
@@ -113,12 +113,12 @@ export function buy(state, { facts, now, journal, verdicts }, spec, wanted) {
   return lines;
 }
 
-/** A paid petition the king refused gives its coins back, once. Returns the journal's new lines. */
+/** A paid petition the Patron refused gives its coins back, once. Returns the journal's new lines. */
 export function refunds(state, journal, now) {
   const back = new Set(journal.filter((l) => l.refund).map((l) => l.petition));
   return journal
     .filter((l) => l.petition && !l.refund && !back.has(l.petition) && state.petitions.find((p) => p.id === l.petition)?.state === 'refused')
-    .map((l) => ({ time: iso(now), day: l.day, team: l.team, agent: l.agent, item: l.item, coins: -l.coins, note: 'the king refused the petition: the coins came back', petition: l.petition, refund: true }));
+    .map((l) => ({ time: iso(now), day: l.day, team: l.team, agent: l.agent, item: l.item, coins: -l.coins, note: 'the Patron refused the petition: the coins came back', petition: l.petition, refund: true }));
 }
 
 /** The session a team bought that should start now, as a candidate of the tick ({ agent, kind, slot, bought }), or null. */
@@ -147,6 +147,6 @@ export function shopLines(facts) {
   const { share, coinUsd, shop } = facts.purse;
   return [
     `The salary: at each week's close the team earns ${Math.round(share * 100)} % of the dollars by which it beat its benchmark that week (the excess return times the wallet's value at the week's start, as the judge has them), in coins of $${coinUsd}, above its best past mark. The purse grows and shrinks with the team's weekly return. Coins are not money: they are what the team earned, to spend in the shop.`,
-    `To buy, leave ${BUY_FILE} as a list of { "item", "for" (for a session: an agent's id or role, you by default), "note" (why; for a petition, what the king is asked for) }, ${BUYS_PER_SESSION} at most; you are told the outcome at your next session. A bought session is beyond the day's allowance; a refused petition's coins come back. The shop, in coins: ${shop.map((i) => `${i.id} ${i.price}, ${i.name}${i.perDay ? ` (${i.perDay} a day)` : ''}`).join('; ')}.`,
+    `To buy, leave ${BUY_FILE} as a list of { "item", "for" (for a session: an agent's id or role, you by default), "note" (why; for a petition, what the Patron is asked for) }, ${BUYS_PER_SESSION} at most; you are told the outcome at your next session. A bought session is beyond the day's allowance; a refused petition's coins come back. The shop, in coins: ${shop.map((i) => `${i.id} ${i.price}, ${i.name}${i.perDay ? ` (${i.perDay} a day)` : ''}`).join('; ')}.`,
   ];
 }

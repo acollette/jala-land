@@ -62,7 +62,7 @@ export function scoreLines(facts, { judge, verdicts, teamId, day }) {
   const when = (iso) => { const { date, hour } = wallClock(facts, Date.parse(iso)); return `${date} ${hour}`; };
   const dayWords = (date) => { const v = verdictOf(verdicts, teamId, 'day', date); return `${date}, return ${known(v.return, pct)} against ${known(v.benchmark, pct)} for the benchmark, verdict ${v.verdict ?? UNKNOWN}`; };
   return [
-    `The judge values your team's wallet at ${known(j.value, usd)}, of ${known(j.funded, usd)} the king put in (valued ${known(j.valuedAt, when)}).`,
+    `The judge values your team's wallet at ${known(j.value, usd)}, of ${known(j.funded, usd)} the Patron put in (valued ${known(j.valuedAt, when)}).`,
     `Today so far: ${dayWords(day)}. The last day before: ${before ? dayWords(before) : UNKNOWN}.`,
     recordLine({ judge, verdicts, teamId, day }),
   ].join('\n');

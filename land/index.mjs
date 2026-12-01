@@ -1,5 +1,5 @@
 // The land's one way in for another part (the launcher): the facts, the clock, the hours of the land's life, what a
-// valid state is, the steps every player of the land shares (travel, petitions, the king's plain orders), and the
+// valid state is, the steps every player of the land shares (travel, petitions, the Patron's plain orders), and the
 // land's files in a data folder. The data folder is a parameter: the code may live in one place and the land's
 // facts.json, state.json, orders.jsonl, verdicts.jsonl and judge.json in another.
 

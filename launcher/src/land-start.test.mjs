@@ -39,3 +39,13 @@ test('an invented land is not continued by a real launcher, and a real land is n
   assert.deepEqual([dry.simulated, landAtStart(dry, facts, T, true).fresh, landAtStart(simulated, facts, T, true).fresh], [true, false, true]); // a dry run goes on from its own, not from the simulator's
   assert.throws(() => landAtStart(real, facts, T, true), /this land is real/);
 });
+
+test('a state kept from before the Patron\'s id changed names him by his new one', () => {
+  const previous = landAtStart(null, facts, T, false).state, [old] = facts.patron.formerly;
+  previous.tavern.table = [agent, old];
+  previous.tavern.conversation = [{ who: old, text: 'Be brief.', time: new Date(T).toISOString() }, { who: agent, text: 'Yes.', time: new Date(T).toISOString() }];
+  previous.petitions = [{ id: 'p-1', team, kind: 'rpc', text: 'x', time: new Date(T).toISOString(), usableAt: null, state: 'granted', by: old }, { id: 'p-2', team, kind: 'contract', text: 'y', time: new Date(T).toISOString(), usableAt: new Date(T).toISOString(), state: 'granted', by: 'delay' }];
+  const { state } = landAtStart(previous, facts, T + 1000, false);
+  assert.deepEqual([state.tavern.table, state.tavern.conversation.map((l) => l.who), state.petitions.map((p) => p.by)], [[agent, facts.patron.id], [facts.patron.id, agent], [facts.patron.id, 'delay']]);
+  assert.deepEqual(validateState(state, facts), []);
+});

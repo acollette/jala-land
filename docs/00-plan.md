@@ -18,7 +18,7 @@ Read docs/decisions.md with this. The plan says how the decisions are built; it 
 
 | Account | Runs | Can reach |
 | --- | --- | --- |
-| the owner's | mm-new and his own work; the king's services: the signer, the judge, the map | everything of his own |
+| the owner's | mm-new and his own work; the Patron's services: the signer, the judge, the map | everything of his own |
 | `jala` (new) | the four agents, the two team repositories, the teams' bots, the launcher | only its own home, the land's shared folder, and the signer over loopback |
 
 The owner's Documents folder is already closed to other accounts, so `jala` cannot even read mm-new. Files are not the
@@ -34,7 +34,7 @@ each run so that nothing is ever billed to the API.
 ## 3. The parts
 
 ```
-jala-land/            the king's repository (this one), in the owner's account
+jala-land/            the Patron's repository (this one), in the owner's account
   docs/               the plan and the decisions
   seeds/              how the two seeds are made from mm-new, and the frozen copy the judge reads with
   signer/             holds the two keys; the rules; the only program that signs

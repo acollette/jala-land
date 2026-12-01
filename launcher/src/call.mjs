@@ -1,6 +1,6 @@
-// The king calls a team to work now (the order `team.call`, given on the map): one more work turn, each agent of the
+// The Patron calls a team to work now (the order `team.call`, given on the map): one more work turn, each agent of the
 // roster in its order, as a turn of the schedule is (the same prompt, the same question to a teammate, the same
-// leave-behind), with the king's words at the top of each of its prompts. One call waits per team at most: another
+// leave-behind), with the Patron's words at the top of each of its prompts. One call waits per team at most: another
 // given while it waits replaces its words. It waits while a session of the team runs, and is held while the team is
 // paused or every session is stopped (tick.mjs); it is dropped while the team is away from its island (the weekend
 // off, the tavern, a summons) or when a session of it does not fit what is left of the team's day, and the team is
@@ -13,7 +13,7 @@ import { wallClock } from './when.mjs';
 
 const callsOf = (state) => (notebook(state).calls ??= {});
 
-/** The king called a team to work at `now` (`order`: { id, team, text? }). Returns what was done, in words. */
+/** The Patron called a team to work at `now` (`order`: { id, team, text? }). Returns what was done, in words. */
 export function callGiven(state, order, now) {
   const calls = callsOf(state), words = { text: typeof order.text === 'string' ? order.text : null, at: new Date(now).toISOString() };
   if (calls[order.team]) { Object.assign(calls[order.team], words); return `${order.team}'s call to work still waits, with the new words`; }
@@ -25,8 +25,8 @@ export function callGiven(state, order, now) {
 function drop(state, { facts, log }, teamId, why) {
   const calls = callsOf(state), hour = wallClock(facts, Date.parse(calls[teamId].at)).hour;
   delete calls[teamId];
-  for (const a of agentsOf(facts, teamId)) tell(state, a.id, 'call', `The king's call to work (at ${hour}) was dropped: ${why}.`);
-  log.push(`${teamId}: the king's call to work was dropped: ${why}`);
+  for (const a of agentsOf(facts, teamId)) tell(state, a.id, 'call', `The Patron's call to work (at ${hour}) was dropped: ${why}.`);
+  log.push(`${teamId}: the Patron's call to work was dropped: ${why}`);
 }
 
 /**

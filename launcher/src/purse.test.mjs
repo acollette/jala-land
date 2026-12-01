@@ -70,7 +70,7 @@ test('a purchase is bought where the purse allows it, and the agent is told', ()
   assert.equal(boughtStep(w.state, team).bought.effort, 'high');
 });
 
-test('a paid petition goes to the king; refused, its coins come back once', () => {
+test('a paid petition goes to the Patron; refused, its coins come back once', () => {
   const w = world(100), [line] = shop(w, [{ item: 'data', for: null, note: 'a keyed Base RPC' }]);
   const petition = w.state.petitions.find((p) => p.id === line.petition);
   assert.deepEqual([petition.kind, petition.text, petition.state], ['rpc', 'a keyed Base RPC (paid 25.00 coins)', 'waiting']);
@@ -107,7 +107,7 @@ test('what cannot be bought is not, and the agent is told why', () => {
   assert.match(refused(4, b('session')), /session costs 5\.00 coins and the purse holds 4\.00 coins/);
   assert.match(refused(100, b('session'), [b('session'), b('session')]), /session may be bought 2 times a day/);
   assert.match(refused(100, b('session', { for: 'the cook' })), /"for" names nobody of the team: the cook/);
-  assert.match(refused(100, b('data')), /say in "note" what the king is asked for/);
+  assert.match(refused(100, b('data')), /say in "note" what the Patron is asked for/);
   assert.match(refused(100, b('weekend'), [b('weekend')]), /this week's weekend off is bought already/);
   assert.match(refused(100, b('fountain'), [b('fountain')]), /the island has one already/);
   assert.match(refused(200, b('cutter'), [b('brigantine')]), /the team's boat is as good already/);

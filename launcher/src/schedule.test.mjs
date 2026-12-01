@@ -59,7 +59,7 @@ test('the close: it waits for the judge, not for ever; it is the decider\'s; the
   // The tavern only after a positive day.
   assert.deepEqual([seen(at(TUE, 19), { given: closed, verdict: 'positive', wish: { tonight: 'tavern' } }).mode, seen(at(TUE, 19), { given: closed, verdict: 'positive', wish: { tonight: 'tavern' } }).place], ['tavern', table]);
   for (const verdict of ['negative', null]) assert.deepEqual(seen(at(TUE, 19), { given: closed, verdict, wish: { tonight: 'tavern' } }), { team, mode: 'rest', place: house, due: null, waiting: 'the tavern is for the night of a positive day: the team rests' });
-  assert.equal(seen(at(TUE, 19), { given: closed, verdict: 'positive', wish: { tonight: 'tavern' }, sentHome: TUE }).mode, 'rest'); // the king emptied the tavern tonight
+  assert.equal(seen(at(TUE, 19), { given: closed, verdict: 'positive', wish: { tonight: 'tavern' }, sentHome: TUE }).mode, 'rest'); // the Patron emptied the tavern tonight
   // A night of work: the night turns, the second after midnight; anything else is rest; at the night's end everyone rests.
   assert.equal(seen(at(TUE, 21, 59), { given: closed, wish: { tonight: 'work' } }).due, null);
   assert.deepEqual(seen(at(TUE, 22), { given: closed, wish: { tonight: 'work' } }).due, { agent: roster[0], kind: 'work', part: 'night', slot: `night@${TUE}/22:00` });

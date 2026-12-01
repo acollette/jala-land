@@ -54,5 +54,5 @@ test('a decree is put on the desk once, under its order\'s id, and never rewritt
   await writeDecree(repo, decree, '2026-12-01 10:00');
   await writeDecree(repo, { ...decree, text: 'Something else.' }, '2026-12-01 11:00');
   assert.deepEqual(await readdir(path.join(repo, 'desk', 'decrees')), ['o-1796000000000-0000.md']);
-  assert.equal(await readFile(path.join(repo, 'desk', 'decrees', 'o-1796000000000-0000.md'), 'utf8'), '# The king\'s decree of 2026-12-01 10:00\n\nHold the hedge.\n');
+  assert.equal(await readFile(path.join(repo, 'desk', 'decrees', 'o-1796000000000-0000.md'), 'utf8'), '# The Patron\'s decree of 2026-12-01 10:00\n\nHold the hedge.\n');
 });

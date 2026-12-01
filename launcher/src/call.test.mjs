@@ -12,7 +12,7 @@ const land = () => landAtStart(null, facts, at(9), false).state;
 const home = (state) => ({ team, place: { island: state.teams[team].island, spot: 'any' } });
 const ctx = () => ({ facts, log: [] });
 
-test('a call is one turn of the roster, in its order, with the king\'s words; another given while it waits replaces them', () => {
+test('a call is one turn of the roster, in its order, with the Patron\'s words; another given while it waits replaces them', () => {
   const state = land(), c = ctx();
   assert.equal(callStep(state, c, home(state)), null); // nobody was called
   assert.equal(callGiven(state, { id: 'o-1', team, text: 'Look at the hedge.' }, at(10)), `${team} called to work`);
@@ -35,11 +35,11 @@ test('a call is dropped while the team is away from its island, or when its sess
   callGiven(away, { id: 'o-1', team }, at(10));
   assert.equal(callStep(away, c, { team, place: { island: 'elsewhere', spot: 'visit' } }), null);
   assert.equal(callStep(away, c, home(away)), null);
-  for (const id of roster) assert.equal(noticeOf(away, id), 'The king\'s call to work (at 10:00) was dropped: your team was away from its island.');
+  for (const id of roster) assert.equal(noticeOf(away, id), 'The Patron\'s call to work (at 10:00) was dropped: your team was away from its island.');
   const broke = land();
   callGiven(broke, { id: 'o-1', team, text: 'Now.' }, at(10));
   callTaken(broke, c, team, { ok: false, reason: '$0.50 is left of today\'s $15.00, and it may cost $2.50' });
   assert.equal(callStep(broke, c, home(broke)), null);
   assert.match(noticeOf(broke, roster[1]), /\(at 10:00\) was dropped: \$0\.50 is left of today's \$15\.00, and it may cost \$2\.50\.$/);
-  assert.deepEqual(c.log, [`${team}: the king's call to work was dropped: your team was away from its island`, `${team}: the king's call to work was dropped: $0.50 is left of today's $15.00, and it may cost $2.50`]);
+  assert.deepEqual(c.log, [`${team}: the Patron's call to work was dropped: your team was away from its island`, `${team}: the Patron's call to work was dropped: $0.50 is left of today's $15.00, and it may cost $2.50`]);
 });

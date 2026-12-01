@@ -1,5 +1,5 @@
-// The side panel: what an island holds when the king clicks it. A team island shows its figures, the way to its desk
-// page, its purse, its agents and its recaps; King's Rock the petitions, the contracts proposed to the signer, the
+// The side panel: what an island holds when the Patron clicks it. A team island shows its figures, the way to its desk
+// page, its purse, its agents and its recaps; Patron's Wharf the petitions, the contracts proposed to the signer, the
 // decrees, pause and resume, a call to work, the summons; the Tavern the conversation and a box to speak; a touristic
 // island who is visiting. Every button posts an order and shows that it was recorded; what the panel shows of the
 // land changes only when the state does. A contract's answer is the one exception: it goes to the signer at once, and
@@ -36,7 +36,7 @@ export class Panel {
     this.body.innerHTML = this.skeleton();
     this.body.scrollTop = 0;
     if (this.state) this.update(this.state, this.scene, this.judge);
-    if (island(islandId).kind === 'king') this.loadBook();
+    if (island(islandId).kind === 'patron') this.loadBook();
     if (at) this.body.querySelector(`[data-live="${at}"]`)?.parentElement.scrollIntoView();
   }
   close() { this.islandId = null; this.root.hidden = true; }
@@ -44,14 +44,14 @@ export class Panel {
 
   when(time) { return time ? dayTimeLabel(Date.parse(time), this.state.clock.timezone) : DASH; }
 
-  // The parts that hold what the king types are built once, when the panel opens; the parts marked data-live are
+  // The parts that hold what the Patron types are built once, when the panel opens; the parts marked data-live are
   // rewritten when the state changes, and only then.
   skeleton() {
     const i = island(this.islandId), head = `<h2>${e(i.name)}</h2><div data-live="head"></div>`;
     const orders = '<section><h3>Orders given</h3><div data-live="orders"></div></section>';
     const team = facts.teams.find((t) => t.island === i.id);
     if (i.kind === 'team') return `${head}<section><h3>Figures</h3><div data-live="figures"></div>${team ? `<button data-act="desk" data-team="${e(team.id)}">Desk: performance and positions</button>` : ''}</section><section><h3>Purse</h3><div data-live="purse"></div></section><section><h3>Agents</h3><div data-live="agents"></div></section><section><h3>Decrees received</h3><div data-live="decrees"></div></section><section><h3>Recaps</h3><div data-live="recaps"></div></section>`;
-    if (i.kind === 'king') {
+    if (i.kind === 'patron') {
       const teams = Object.entries(this.state?.teams ?? {});
       return `${head}
         <section><h3>Petitions</h3><div data-live="petitions"></div></section>
@@ -98,7 +98,7 @@ export class Panel {
     const i = island(this.islandId), team = Object.entries(state.teams).find(([, t]) => t.island === i.id);
     const sim = state.simulated ? ' <span class="tag sim">simulated</span>' : '';
     if (i.kind === 'team' && team) this.team(team[0], team[1], sim);
-    else if (i.kind === 'king') this.king(sim);
+    else if (i.kind === 'patron') this.patron(sim);
     else if (i.kind === 'tavern') this.tavern(sim);
     else this.touristic(i, sim);
     this.live('orders', this.ordersHtml());
@@ -149,7 +149,7 @@ export class Panel {
 
   pending(match) { const done = this.state?.orders?.lastCarriedOut ?? ''; return this.orders.some((o) => !o.failed && !(done && o.id <= done) && match(o.order)); }
 
-  king(sim) {
+  patron(sim) {
     const s = this.state;
     this.live('head', `<p class="sub">${e(island(this.islandId).sub)}${sim}</p>`);
     const order = { waiting: 0, granted: 1, refused: 2 }, petitions = [...s.petitions].sort((a, b) => order[a.state] - order[b.state] || Date.parse(b.time) - Date.parse(a.time));
@@ -178,11 +178,11 @@ export class Panel {
     const s = this.state, t = s.tavern;
     this.live('head', `<p class="sub">${e(island(this.islandId).sub)}${sim}</p>`);
     const coming = Object.entries(s.agents).filter(([, a]) => a.where.kind === 'travelling' && a.where.to.island === this.islandId);
-    this.live('table', `${t.table.length ? `<p>${t.table.map((who) => `<span class="tag">${e(speakerLabel(who, s.agents, facts.king))}</span>`).join(' ')}</p>` : '<p class="quiet">Nobody sits at the table.</p>'}
+    this.live('table', `${t.table.length ? `<p>${t.table.map((who) => `<span class="tag">${e(speakerLabel(who, s.agents, facts.patron))}</span>`).join(' ')}</p>` : '<p class="quiet">Nobody sits at the table.</p>'}
       ${coming.length ? `<p class="quiet">On their way: ${e(coming.map(([, a]) => agentLabel(a)).join(', '))}.</p>` : ''}
-      ${t.topic ? `<p><b>Topic</b> ${e(t.topic)}</p>` : ''}${t.summons ? '<p class="quiet">By the king\'s summons.</p>' : ''}`);
+      ${t.topic ? `<p><b>Topic</b> ${e(t.topic)}</p>` : ''}${t.summons ? '<p class="quiet">By the Patron\'s summons.</p>' : ''}`);
     const box = this.body.querySelector('[data-live="talk"]'), atEnd = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-    const changed = this.live('talk', t.conversation.length ? t.conversation.map((l) => `<p class="line ${l.who === facts.king.id ? 'king' : ''}"><b>${e(speakerLabel(l.who, s.agents, facts.king))}</b> <small>${e(this.when(l.time))}${l.simulated ? ' · simulated' : ''}</small><br>${e(l.text)}</p>`).join('') : '<p class="quiet">Nothing said yet.</p>');
+    const changed = this.live('talk', t.conversation.length ? t.conversation.map((l) => `<p class="line ${l.who === facts.patron.id ? 'patron' : ''}"><b>${e(speakerLabel(l.who, s.agents, facts.patron))}</b> <small>${e(this.when(l.time))}${l.simulated ? ' · simulated' : ''}</small><br>${e(l.text)}</p>`).join('') : '<p class="quiet">Nothing said yet.</p>');
     if (changed && atEnd && box) box.scrollTop = box.scrollHeight;
   }
 
@@ -194,11 +194,11 @@ export class Panel {
     this.live('visitors', `${here.length ? here.map((a) => `<p><span class="tag">${e(agentLabel(a))}</span> ${e(s.teams[a.team]?.name ?? '')}</p>`).join('') : '<p class="quiet">Nobody is visiting.</p>'}
       ${coming.length ? `<p class="quiet">On their way: ${e(coming.map((a) => `${agentLabel(a)} (arriving ${this.when(a.where.arrivesAt)})`).join(', '))}.</p>` : ''}`);
     const cards = (s.postcards ?? []).filter((p) => p.island === i.id).slice(-5).reverse();
-    this.live('postcards', cards.length ? cards.map((p) => `<p class="decree">“${e(p.text)}”<br><small>${e(speakerLabel(p.agent, s.agents, facts.king))} · ${e(this.when(p.time))}${p.simulated ? ' · simulated' : ''}</small></p>`).join('') : '<p class="quiet">None yet.</p>');
+    this.live('postcards', cards.length ? cards.map((p) => `<p class="decree">“${e(p.text)}”<br><small>${e(speakerLabel(p.agent, s.agents, facts.patron))} · ${e(this.when(p.time))}${p.simulated ? ' · simulated' : ''}</small></p>`).join('') : '<p class="quiet">None yet.</p>');
   }
 
   showBook() {
-    if (this.isOpen && island(this.islandId).kind === 'king') this.live('proposals', proposalsHtml(this.book, { answering: this.answering, problem: this.bookProblem }));
+    if (this.isOpen && island(this.islandId).kind === 'patron') this.live('proposals', proposalsHtml(this.book, { answering: this.answering, problem: this.bookProblem }));
   }
 
   async loadBook() {

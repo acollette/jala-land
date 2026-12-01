@@ -23,7 +23,7 @@ test('the scores: the wallet as last valued, today\'s running figures, and the l
     { team, day: '2026-12-02', return: 9, benchmark: 9, verdict: 'positive' }, // a day not yet come is not "before"
   ];
   assert.deepEqual(said(judge, verdicts), [
-    'The judge values your team\'s wallet at $102.31, of $100.00 the king put in (valued 2026-12-01 14:00).',
+    'The judge values your team\'s wallet at $102.31, of $100.00 the Patron put in (valued 2026-12-01 14:00).',
     'Today so far: 2026-12-01, return +0.11 % against +0.020 % for the benchmark, verdict –. The last day before: 2026-11-30, return +0.42 % against −0.10 % for the benchmark, verdict positive.',
     'Your record: 2 days judged, 2 beat the benchmark; over the last 2 judged the team returned +1.42 % against −0.10 %, and since the first +1.42 % against −0.10 %. 1 week judged, 1 beaten. The deepest fall of the wallet\'s value from a high, over the last 14 days: –.',
   ]);
@@ -33,13 +33,13 @@ test('the scores: the wallet as last valued, today\'s running figures, and the l
 
 test('with no judge yet, everything is "–": no file, no line, no figure is ever written as 0', () => {
   assert.deepEqual(said(null, []), [
-    'The judge values your team\'s wallet at –, of – the king put in (valued –).',
+    'The judge values your team\'s wallet at –, of – the Patron put in (valued –).',
     'Today so far: 2026-12-01, return – against – for the benchmark, verdict –. The last day before: –.',
     'Your record: no day has been judged yet. The deepest fall of the wallet\'s value from a high, over the last 14 days: –.',
   ]);
   assert.equal(said(null, [{ team, day: '2026-11-30', return: null, benchmark: 'x', verdict: 'maybe' }])[1], 'Today so far: 2026-12-01, return – against – for the benchmark, verdict –. The last day before: 2026-11-30, return – against – for the benchmark, verdict –.');
   // A real 0 is a figure; an unknown one beside it stays unknown.
-  assert.equal(said({ teams: { [team]: { value: null, funded: 0 } } }, [])[0], 'The judge values your team\'s wallet at –, of $0.00 the king put in (valued –).');
+  assert.equal(said({ teams: { [team]: { value: null, funded: 0 } } }, [])[0], 'The judge values your team\'s wallet at –, of $0.00 the Patron put in (valued –).');
 });
 
 test('the record counts the days and weeks judged, the recent stretch and the whole, compounded, and the deepest fall', () => {

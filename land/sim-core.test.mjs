@@ -5,7 +5,7 @@ import { validateState } from './state.mjs';
 import { zoned } from './clock.mjs';
 import { makeSim } from './sim-core.mjs';
 
-const facts = loadFacts(), KING = facts.king.id, sim = makeSim(facts), tz = facts.clock.timezone;
+const facts = loadFacts(), PATRON = facts.patron.id, sim = makeSim(facts), tz = facts.clock.timezone;
 const REAL = Date.parse('2026-11-30T12:00:00Z'), MIN = 60000, SPEED = 360;
 const hub = islandsOfKind(facts, 'tavern')[0], reef = islandsOfKind(facts, 'sail')[0];
 const [first, second] = facts.teams.map((t) => t.id);
@@ -110,24 +110,24 @@ test('every state of a simulated week is valid, and the same seed plays the same
   for (const team of Object.values(a.teams)) assert.ok(team.recaps.length >= 7 && team.recaps.every((r) => r.simulated));
 });
 
-test('the king\'s orders are carried out as the launcher will', () => {
+test('the Patron\'s orders are carried out as the launcher will', () => {
   const { at, state } = land('mon-10:00');
   const order = (o, t) => sim.applyOrder(state, { id: `o-${state.orders.count + 1}`, ...o }, t);
   let t = at + 5 * MIN; sim.advance(state, t);
 
-  // A summons sends the agents to the tavern at once, with the king's topic.
+  // A summons sends the agents to the tavern at once, with the Patron's topic.
   order({ kind: 'tavern.summon', teams: [second], topic: 'gas' }, t);
   assert.deepEqual(where(state, second), [`to ${hub.id}`, `to ${hub.id}`]);
   assert.deepEqual(where(state, first), [state.teams[first].island, state.teams[first].island]);
   assert.deepEqual([state.tavern.summons.teams, state.tavern.topic], [[second], 'gas']);
   assert.equal(state.orders.lastCarriedOut, 'o-1');
 
-  // A line said by the king appears in the conversation, and he sits at the table.
+  // A line said by the Patron appears in the conversation, and he sits at the table.
   t = until(state, t, () => state.tavern.table.length === 2);
   order({ kind: 'tavern.say', text: 'What does gas cost you a day?' }, t);
-  assert.deepEqual(state.tavern.conversation[state.tavern.conversation.length - 1], { who: KING, text: 'What does gas cost you a day?', time: new Date(t).toISOString() });
-  assert.ok(state.tavern.table.includes(KING));
-  t = until(state, t, () => state.tavern.conversation[state.tavern.conversation.length - 1].who !== KING); // someone answers
+  assert.deepEqual(state.tavern.conversation[state.tavern.conversation.length - 1], { who: PATRON, text: 'What does gas cost you a day?', time: new Date(t).toISOString() });
+  assert.ok(state.tavern.table.includes(PATRON));
+  t = until(state, t, () => state.tavern.conversation[state.tavern.conversation.length - 1].who !== PATRON); // someone answers
 
   // A pause stops a team's agents where they are; sending everyone home moves only those who work.
   order({ kind: 'team.pause', team: second }, t);
@@ -135,14 +135,14 @@ test('the king\'s orders are carried out as the launcher will', () => {
   assert.equal(state.teams[second].status, 'paused');
   sim.advance(state, t + 30 * MIN);
   assert.deepEqual(where(state, second), [hub.id, hub.id]);
-  assert.equal(state.tavern.summons, null); assert.ok(!state.tavern.table.includes(KING));
+  assert.equal(state.tavern.summons, null); assert.ok(!state.tavern.table.includes(PATRON));
   order({ kind: 'team.resume', team: second }, t + 30 * MIN);
   assert.deepEqual(where(state, second), [`to ${state.teams[second].island}`, `to ${state.teams[second].island}`]);
 
   // A petition answered changes its state; a contract nobody answers is usable after its delay.
   const [p1, p2] = state.petitions, contract = state.petitions.find((p) => p.kind === 'contract'), other = contract === p1 ? p2 : p1;
   order({ kind: 'petition.answer', petition: other.id, answer: 'refuse' }, t + 31 * MIN);
-  assert.deepEqual([other.state, other.by], ['refused', KING]);
+  assert.deepEqual([other.state, other.by], ['refused', PATRON]);
   sim.advance(state, Date.parse(contract.usableAt) + MIN);
   assert.deepEqual([contract.state, contract.by], ['granted', 'delay']);
 

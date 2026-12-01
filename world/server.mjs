@@ -7,7 +7,7 @@
 //   GET  /api/land       the state of the land (its state.json), as its writer left it
 //   GET  /api/judge      the judge's figures of each team's wallet (its judge.json), as the judge left them
 //   GET  /api/sessions   the live Claude sessions, from a claude-ville server if one answers, else { available: false }
-//   POST /api/orders     one of the king's orders: checked, then appended to the land's orders.jsonl with an id and a time
+//   POST /api/orders     one of the Patron's orders: checked, then appended to the land's orders.jsonl with an id and a time
 //   GET  /api/book       each team's book of contracts, from the signer, read with the owner's token
 //   POST /api/book/accept, /api/book/refuse   { team, chain, address }: the owner's answer to a contract, passed to the signer
 //

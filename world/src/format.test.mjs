@@ -30,8 +30,8 @@ test('an agent is called by its team and role until the state gives it a name', 
   const role = facts.roles[first.role].label;
   assert.equal(agentLabel({ ...first, name: null }), `${team.short} ${role}`);
   assert.equal(agentLabel({ ...first, name: 'Ada' }), 'Ada');
-  assert.equal(speakerLabel(facts.king.id, {}, facts.king), facts.king.name);
-  assert.equal(speakerLabel(first.id, { [first.id]: { ...first, name: null } }, facts.king), `${team.short} ${role}`);
+  assert.equal(speakerLabel(facts.patron.id, {}, facts.patron), facts.patron.name);
+  assert.equal(speakerLabel(first.id, { [first.id]: { ...first, name: null } }, facts.patron), `${team.short} ${role}`);
 });
 
 test('a session is live when claude-ville lists it and saw it move lately; its line is its tool, else its last words', () => {
@@ -74,6 +74,6 @@ test('where an agent is, and what the land is doing, are said from the state', (
   assert.equal(told.label, 'Mon 15:20'); assert.equal(told.phase, 'working day');
   assert.equal(told.lines[0], 'Monday, 15:20 in Lisbon. The day closes at 18:00.');
   assert.match(told.lines[1], /is on Lagoon Isle.*is on the way to the Tavern \(paused\)\.$/);
-  assert.equal(told.lines[2], '1 petition waits for the king.');
+  assert.equal(told.lines[2], '1 petition waits for the Patron.');
   assert.equal(escapeHtml('<b a="1">&\'</b>'), '&lt;b a=&quot;1&quot;&gt;&amp;&#39;&lt;/b&gt;');
 });

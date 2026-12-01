@@ -86,7 +86,7 @@ async function postJson(url, body) {
   const answer = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return answer.json();
 }
-// The teams' books of contracts, from the signer through the server, and the king's answer to one contract.
+// The teams' books of contracts, from the signer through the server, and the Patron's answer to one contract.
 const books = {
   load: async () => (await fetch('/api/book', { cache: 'no-store' })).json(),
   answer: (verb, contract) => postJson(`/api/book/${verb}`, contract),
@@ -147,7 +147,7 @@ function click(px, py) {
   // The building where a team's programs run: the team's desk.
   if (hit?.desk) return desk.open(facts.teams.find((t) => t.island === hit.desk)?.id);
   if (hit?.island) target = hit.island;
-  else if (hit?.agent) target = hit.agent === facts.king.id ? tablePlace().island : state.teams[state.agents[hit.agent]?.team]?.island;
+  else if (hit?.agent) target = hit.agent === facts.patron.id ? tablePlace().island : state.teams[state.agents[hit.agent]?.team]?.island;
   else target = islandAt(...renderer.toTile(px, py))?.id;
   if (target) panel.open(target); else panel.close();
 }
@@ -157,7 +157,7 @@ async function boot() {
   setFacts(await (await fetch('/api/facts', { cache: 'no-store' })).json());
   const first = await fetchLand();
   if (first) state = first.state;
-  const chars = [facts.king, ...facts.agents].map((a) => `chars/${a.sprite}`), hulls = [...Object.values(SHIP_SPRITES), ...facts.teams.map((t) => teamBoat(t))];
+  const chars = [facts.patron, ...facts.agents].map((a) => `chars/${a.sprite}`), hulls = [...Object.values(SHIP_SPRITES), ...facts.teams.map((t) => teamBoat(t))];
   // What the teams may buy too, so that a building or a boat bought later shows at once.
   await Promise.all([load([...islandImages(), ...hulls, ...chars, ...shopImages()]), document.fonts.ready]);
   plant();

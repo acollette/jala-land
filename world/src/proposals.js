@@ -1,4 +1,4 @@
-// The contracts the teams proposed to the signer, as King's Rock's panel shows them: those waiting for the king's word,
+// The contracts the teams proposed to the signer, as Patron's Wharf's panel shows them: those waiting for the Patron's word,
 // with Accept and Refuse, and those already allowed. Pure: the book is the server's /api/book answer, and every text
 // that came from the signer is escaped. The panel puts it on the screen and posts the answers.
 

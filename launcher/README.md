@@ -6,12 +6,12 @@ team's repository; the launcher is the only thing that starts one.
 
 It meets the rest of the land at three places and nowhere else:
 
-- **the land** (`land/index.mjs`): it reads the facts, the king's orders and the judge's two files (`verdicts.jsonl`,
+- **the land** (`land/index.mjs`): it reads the facts, the Patron's orders and the judge's two files (`verdicts.jsonl`,
   `judge.json`) from the land's data folder and writes `state.json` there, whole and atomically. It cannot be reached over the network; the owner's side
   sees it only through these files.
 - **a team's repository**: it runs the team's sessions and the team's program there, reads the team's desk
   (`desk/next.json`, `desk/view.json`, `desk/recap/`, `desk/petitions/`), takes `desk/ask.json`,
-  `desk/answer.json`, `desk/wake.json` and `desk/buy.json` off it once read, writes the king's decrees to `desk/decrees/` and the program's log to
+  `desk/answer.json`, `desk/wake.json` and `desk/buy.json` off it once read, writes the Patron's decrees to `desk/decrees/` and the program's log to
   `logs/program/`.
 - **its own private folder** (`~/.jala-land`): the subscription token, each team's signer token, its configuration,
   its ledger, the purses' journal, the settings it gives every session and every program, and the stream of every
@@ -126,12 +126,12 @@ leaves. A wake is a turn of its own for a question: the decider may ask a teamma
 - The counts, the last start and the wake that waits are in the launcher's notebook (`launcher.wakes`, by team), so a
   launcher that starts again keeps them.
 
-## A call to work by the king
+## A call to work by the Patron
 
-The king may call a team to work at any time from the map, with words for it or none (the order `team.call`). The
+The Patron may call a team to work at any time from the map, with words for it or none (the order `team.call`). The
 launcher runs one more work turn for that team as soon as it can: each agent of the roster in its order, a session of
 kind `work` exactly as at a work hour (the same prompt, the same question to a teammate, the same leave-behind), whose
-prompt has, under who and when, "The king called you to work now." and his words when he gave some. Its slot is
+prompt has, under who and when, "The Patron called you to work now." and his words when he gave some. Its slot is
 `call@<order id>`.
 
 - It waits while a session of the team runs, and comes before the schedule's turn. It is held while the team is
@@ -148,11 +148,11 @@ prompt has, under who and when, "The king called you to work now." and his words
 
 Every prompt of a work turn, a close, an exchange (`answer`), a wake and a research session starts, under who and
 when, with three lines from the land's folder (`src/scores.mjs`): what `judge.json` says of the team's wallet (its
-value, what the king put in, when it was valued), what `verdicts.jsonl` says of its days (today's running return and
+value, what the Patron put in, when it was valued), what `verdicts.jsonl` says of its days (today's running return and
 benchmark and the verdict, and the same for the last day before that the judge wrote of), and its record: the days
 and weeks judged and how many beat the benchmark, the return against the benchmark's over the last seven judged days
 and since the first, compounded, and the deepest fall of the wallet's value from a high in `judge.json`'s series.
-Then the team's purse (below), and who the team works for: the king is also its investor, whose money it manages for a
+Then the team's purse (below), and who the team works for: the Patron is also its investor, whose money it manages for a
 share of what it earns above the benchmark, who wants the truth before good news and judges reasoning, not luck
 (`investorLine` in `src/prompts.mjs`). A file, a team or a figure that is missing or cannot be read is written "–",
 never 0.
@@ -171,7 +171,7 @@ coin and the shop are the land's facts, `purse` in `facts.json`).
 - **The shop.** A session leaves `desk/buy.json`: `{ "item", "for", "note" }`, or a list of them (three at most a
   session). The launcher takes it off the desk when the session ends and buys each in turn where the purse allows: a
   `session` waits in the launcher's notebook (`launcher.bought`, by team) and starts as soon as the agent it is for
-  is at home and its team has no session running, beyond the day's allowance; a `petition` goes to the king, and its
+  is at home and its team has no session running, beyond the day's allowance; a `petition` goes to the Patron, and its
   coins come back if he refuses it; a `weekend` makes the week's weekend off the team's as a positive week would; a
   `build` or a `boat` is owned at once and drawn on the map. What was bought and what was not, and why, is told to
   the buyer at its next session.
@@ -247,7 +247,7 @@ model and effort granted, its cap, and what Claude Code reported (`subtype`, `is
 
 ## Conversations
 
-A night at the tavern, a sailing trip and a summons by the king are one mechanism. The talk opens when its speakers,
+A night at the tavern, a sailing trip and a summons by the Patron are one mechanism. The talk opens when its speakers,
 two at least, have all arrived (and, for the tavern's night, not before `talkOpensAt`). The speakers take turns for
 `talkRounds` rounds; a turn is one small session of the speaker in its own repository, whose prompt carries the
 topic and the talk so far and whose answer is its line, added to the state's conversation as it comes. At the end
@@ -255,7 +255,7 @@ each speaker gets one last turn to write what it takes home in `desk/ideas.md`; 
 lines, and one per team is added under "Discussed" in the team's recap of the day. A talk ends at the night's end
 (a sailing trip, at the weekend's return) even if its rounds are not done.
 
-## The king's orders
+## The Patron's orders
 
 Read from `orders.jsonl`, each carried out once (the state keeps the id of the last one):
 
@@ -263,9 +263,9 @@ Read from `orders.jsonl`, each carried out once (the state keeps the id of the l
 | --- | --- |
 | `decree` | an entry in the state and a file in the team's `desk/decrees/`; every prompt names the decrees the team has not read, and they are marked read when a session that was shown them ends well |
 | `team.pause`, `team.resume` | the team gets no session while paused; its agents stay where they are |
-| `team.call` | one more work turn for the team as soon as it can, with the king's words (above, "A call to work by the king") |
-| `tavern.summon` | the named teams (all of them if none is named) sail to the tavern at once, an agent in a session when its session ends; they talk on the king's topic; a talk in progress ends first |
-| `tavern.say` | the king's line enters the conversation where it was said and the next speaker is given it; he sits at the table; the talk lasts until someone has answered |
+| `team.call` | one more work turn for the team as soon as it can, with the Patron's words (above, "A call to work by the Patron") |
+| `tavern.summon` | the named teams (all of them if none is named) sail to the tavern at once, an agent in a session when its session ends; they talk on the Patron's topic; a talk in progress ends first |
+| `tavern.say` | the Patron's line enters the conversation where it was said and the next speaker is given it; he sits at the table; the talk lasts until someone has answered |
 | `tavern.dismiss` | the talk ends where it is, the summons too, and tonight's table stays empty |
 | `petition.answer` | the petition's state changes and the team is told by a decree; for a `contract` the answer is only recorded (the signer is the owner's) |
 
@@ -360,7 +360,7 @@ None of the behaviours of that session or of that program is known until the doc
 - `src/tick.mjs`: one tick and the end of a session, pure: what should happen now. `src/schedule.mjs`: what a team
   should be doing at an instant. `src/conversation.mjs`: a talk's steps, and the notebook. `src/ask.mjs`: a question
   within a work turn, its steps. `src/wake.mjs`: a wake called by a team's program, its steps. `src/call.mjs`: a call
-  to work by the king, its steps. `src/orders.mjs`: the king's orders.
+  to work by the Patron, its steps. `src/orders.mjs`: the Patron's orders.
 - `src/session.mjs`: one `claude -p` process. `src/stream.mjs`: its stream-json output folded into figures and
   activity, pure. `src/settings.mjs`: the settings file. `src/prompts.mjs`: what an agent is told, pure.
   `src/scores.mjs`: the team's figures from the judge, and its record, in words, pure. `src/purse.mjs`: the salary,

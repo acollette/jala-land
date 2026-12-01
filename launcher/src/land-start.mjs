@@ -21,6 +21,11 @@ export function landAtStart(previous, facts, now, dry) {
     state.teams[id] = { ...kept, name: team.name, island: team.island, repository: team.repository, programs: { running: null } };
   }
   for (const [id, agent] of Object.entries(empty.agents)) state.agents[id] = { ...(state.agents[id] ?? agent), team: agent.team, role: agent.role, sprite: agent.sprite, activity: null };
+  // A state kept from before the Patron's id changed (the facts' `patron.formerly`) names him by his new one.
+  const formerly = new Set(facts.patron.formerly ?? []), patron = (who) => (formerly.has(who) ? facts.patron.id : who);
+  state.tavern.table = state.tavern.table.map(patron);
+  for (const line of state.tavern.conversation) line.who = patron(line.who);
+  for (const p of state.petitions) if (p.by !== undefined) p.by = patron(p.by);
   state.backoff ??= null;
   notebook(state);
   return { state, fresh };

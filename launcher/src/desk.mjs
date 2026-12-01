@@ -1,6 +1,6 @@
 // A team's repository as the launcher knows it on the disk: the folder desk/, as its README.md lays it out (the
 // launcher reads the wishes, the team's view, the recaps and the petitions there, takes away a question for a
-// teammate, its answer, the program's call for a wake and a purchase once read, and writes the king's decrees), and
+// teammate, its answer, the program's call for a wake and a purchase once read, and writes the Patron's decrees), and
 // the file that describes each role. What the desk's files mean is desk-read.mjs.
 
 import { readFile, readdir, writeFile, mkdir, access, rm } from 'node:fs/promises';
