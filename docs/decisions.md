@@ -96,6 +96,8 @@ A line marked (default) was chosen by Claude because the owner had not spoken; t
   as such.
 - 2026-12-01. The owner accepts or refuses a team's proposed contract with one click on the map; the map takes POSTs
   only from its own page, and the agents' account cannot reach it.
+- 2026-12-01. The owner can call a team to work at any time from the map, with a message; it is one more work turn,
+  within the daily cap.
 
 ## The code
 

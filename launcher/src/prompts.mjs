@@ -2,8 +2,9 @@
 // judge (scores.mjs), what kind of session this is and what it must leave behind (the team's desk/README.md), what
 // was granted and what is left of the allowance, where the new decrees are, at work what becomes of the team's
 // program, how it may wake the team and how to ask a teammate, in an exchange the question or its answer, at a wake
-// why the program called, and at a table the topic and the talk so far. Plain templates, pure. A prompt states only
-// what the launcher knows: a figure it does not have is not written, or written "–".
+// why the program called, in a turn the king called his words, and at a table the topic and the talk so far. Plain
+// templates, pure. A prompt states only what the launcher knows: a figure it does not have is not written, or written
+// "–".
 
 import { islandOf, islandsOfKind, teamOf, agentsOf, deciderOf } from '../../land/index.mjs';
 import { usd } from './allowance.mjs';
@@ -146,7 +147,9 @@ const SCORED = new Set(['work', 'close', 'answer', 'wake']);
 export function promptFor(spec, { facts, config, state, now, judge = null, verdicts = [] }) {
   const team = state.teams[spec.team], agent = state.agents[spec.agent];
   const head = `You are the ${roleWords(agent.role)} of ${team.name}, of ${islandName(facts, team.island)}. ${timeLine(facts, now)}`;
+  // A turn the king called for (call.mjs) starts with his words.
+  const call = spec.call && `The king called you to work now.${spec.call.text ? ` His words: ${spec.call.text}` : ''}`;
   const scores = SCORED.has(spec.kind) ? scoreLines(facts, { judge, verdicts, teamId: spec.team, day: spec.day }) : null;
   const body = KINDS[spec.kind]({ facts, config, spec, state, team, journal: wallClock(facts, now).date });
-  return [head, scores, decreesLine(spec.decrees.map((d) => d.file)), spec.notice, ...body, grantLine(config, spec.grant, spec.left)].filter(Boolean).join('\n\n');
+  return [head, call, scores, decreesLine(spec.decrees.map((d) => d.file)), spec.notice, ...body, grantLine(config, spec.grant, spec.left)].filter(Boolean).join('\n\n');
 }

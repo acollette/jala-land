@@ -1,6 +1,6 @@
 // The side panel: what an island holds when the king clicks it. A team island shows its figures, the way to its desk
-// page, its agents and its recaps; King's Rock the petitions, the contracts proposed to the signer, the decrees, pause and resume, the
-// summons; the Tavern the conversation and a box to speak; a touristic island who is visiting. Every button posts an
+// page, its agents and its recaps; King's Rock the petitions, the contracts proposed to the signer, the decrees, pause and resume, a
+// call to work, the summons; the Tavern the conversation and a box to speak; a touristic island who is visiting. Every button posts an
 // order and shows that it was recorded; what the panel shows of the land changes only when the state does. A contract's
 // answer is the one exception: it goes to the signer at once, and the book is asked again.
 
@@ -59,6 +59,8 @@ export class Panel {
             <textarea data-decree="${e(id)}" rows="2" maxlength="600" placeholder="A decree to ${e(t.name)}: it reads it at its next session"></textarea>
             <button data-act="decree" data-team="${e(id)}">Issue decree</button>
             <div data-live="decrees-${e(id)}"></div>
+            <div class="row"><input type="text" data-call="${e(id)}" maxlength="600" placeholder="Words for the call (optional)"><button data-act="call" data-team="${e(id)}">Call to work</button></div>
+            <div data-live="call-${e(id)}"></div>
           </div>`).join('')}
         </section>
         <section><h3>The tavern</h3>
@@ -162,6 +164,7 @@ export class Panel {
         ${asked ? '<span class="waiting">order recorded…</span>' : `<button data-act="${paused ? 'resume' : 'pause'}" data-team="${e(id)}">${paused ? 'Resume' : 'Pause'}</button>`}</span></div>`);
       const decrees = s.decrees.filter((d) => d.team === id).slice(-2).reverse();
       this.live(`decrees-${id}`, decrees.map((d) => this.decree(d)).join(''));
+      this.live(`call-${id}`, this.pending((o) => o.kind === 'team.call' && o.team === id) ? '<span class="waiting">call recorded…</span>' : '');
     }
     this.showBook();
     const sm = s.tavern.summons;
@@ -229,6 +232,10 @@ export class Panel {
     else if (act === 'decree') {
       clear = q(`textarea[data-decree="${data.team}"]`);
       order = { kind: 'decree', team: data.team, text: clear.value.trim() }; says = `Decree to ${teams[data.team].name}`;
+    } else if (act === 'call') {
+      clear = q(`input[data-call="${data.team}"]`);
+      const text = clear.value.trim();
+      order = { kind: 'team.call', team: data.team, ...(text ? { text } : {}) }; says = `Call ${teams[data.team].name} to work${text ? `: ${text}` : ''}`;
     } else if (act === 'summon' || act === 'summon-all') {
       const picked = Object.keys(teams).filter((id) => act === 'summon-all' || q(`input[data-summon="${id}"]`).checked), topic = q('input[data-topic]')?.value.trim();
       if (!picked.length) return;

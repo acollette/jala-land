@@ -221,6 +221,7 @@ fields are declared in `facts.json` under `orders`, and the map's server refuses
 | `petition.answer` | `petition`, `answer` (`grant` or `refuse`) | changes the petition's state |
 | `decree` | `team`, `text` | records the decree; the team reads it at its next session |
 | `team.pause`, `team.resume` | `team` | stops the team's agents where they are, or lets them go on |
+| `team.call` | `team`, `text` (optional, 600 characters at most) | one more work turn for the team as soon as it can, the king's words at the top of each prompt |
 | `tavern.summon` | `teams` (optional: all), `topic` (optional) | sends those teams to the tavern at once |
 | `tavern.dismiss` | | sends everyone home |
 | `tavern.say` | `text` | adds the king's line to the conversation; he sits at the table |

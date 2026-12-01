@@ -123,6 +123,24 @@ leaves. A wake is a turn of its own for a question: the decider may ask a teamma
 - The counts, the last start and the wake that waits are in the launcher's notebook (`launcher.wakes`, by team), so a
   launcher that starts again keeps them.
 
+## A call to work by the king
+
+The king may call a team to work at any time from the map, with words for it or none (the order `team.call`). The
+launcher runs one more work turn for that team as soon as it can: each agent of the roster in its order, a session of
+kind `work` exactly as at a work hour (the same prompt, the same question to a teammate, the same leave-behind), whose
+prompt has, under who and when, "The king called you to work now." and his words when he gave some. Its slot is
+`call@<order id>`.
+
+- It waits while a session of the team runs, and comes before the schedule's turn. It is held while the team is
+  paused or every session is stopped, and starts when that is over.
+- It is dropped while the team is away from its island (its weekend off, the tavern, a summons), and when a session
+  of it does not fit what is left of the team's day (the next of the roster is then not woken either). Every agent of
+  the team is told why at its next session, and the launcher's log says it.
+- One call waits per team at most: another given while it waits gives it the new words. A call waits until the last
+  of the roster has started.
+- The call that waits is in the launcher's notebook (`launcher.calls`, by team), so a launcher that starts again
+  keeps it.
+
 ## The judge's figures in every prompt
 
 Every prompt of a work turn, a close, an exchange (`answer`) and a wake starts, under who and when, with two lines from
@@ -191,6 +209,7 @@ Read from `orders.jsonl`, each carried out once (the state keeps the id of the l
 | --- | --- |
 | `decree` | an entry in the state and a file in the team's `desk/decrees/`; every prompt names the decrees the team has not read, and they are marked read when a session that was shown them ends well |
 | `team.pause`, `team.resume` | the team gets no session while paused; its agents stay where they are |
+| `team.call` | one more work turn for the team as soon as it can, with the king's words (above, "A call to work by the king") |
 | `tavern.summon` | the named teams (all of them if none is named) sail to the tavern at once, an agent in a session when its session ends; they talk on the king's topic; a talk in progress ends first |
 | `tavern.say` | the king's line enters the conversation where it was said and the next speaker is given it; he sits at the table; the talk lasts until someone has answered |
 | `tavern.dismiss` | the talk ends where it is, the summons too, and tonight's table stays empty |
@@ -285,8 +304,8 @@ None of the behaviours of that session or of that program is known until the doc
 - `src/main.mjs`: the command line. `src/launcher.mjs`: the effects around the tick (files, processes, timers).
 - `src/tick.mjs`: one tick and the end of a session, pure: what should happen now. `src/schedule.mjs`: what a team
   should be doing at an instant. `src/conversation.mjs`: a talk's steps, and the notebook. `src/ask.mjs`: a question
-  within a work turn, its steps. `src/wake.mjs`: a wake called by a team's program, its steps. `src/orders.mjs`: the
-  king's orders.
+  within a work turn, its steps. `src/wake.mjs`: a wake called by a team's program, its steps. `src/call.mjs`: a call
+  to work by the king, its steps. `src/orders.mjs`: the king's orders.
 - `src/session.mjs`: one `claude -p` process. `src/stream.mjs`: its stream-json output folded into figures and
   activity, pure. `src/settings.mjs`: the settings file. `src/prompts.mjs`: what an agent is told, pure.
   `src/scores.mjs`: the team's figures from the judge, in words, pure.

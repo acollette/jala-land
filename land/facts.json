@@ -39,6 +39,7 @@
     "decree": { "team": { "is": "team" }, "text": { "is": "text", "max": 600 }},
     "team.pause": { "team": { "is": "team" }},
     "team.resume": { "team": { "is": "team" }},
+    "team.call": { "team": { "is": "team" }, "text": { "is": "text", "max": 600, "optional": true }},
     "tavern.summon": { "teams": { "is": "teams", "optional": true }, "topic": { "is": "text", "max": 140, "optional": true }},
     "tavern.dismiss": {},
     "tavern.say": { "text": { "is": "text", "max": 400 }}

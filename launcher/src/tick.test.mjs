@@ -6,6 +6,7 @@ import { readingOf } from './ledger.mjs';
 import { landAtStart } from './land-start.mjs';
 import { tick, sessionEnded } from './tick.mjs';
 import { wakeAsked } from './wake.mjs';
+import { applyOrder } from './orders.mjs';
 import { tableOf, workSpotOf, houseOf } from './schedule.mjs';
 import { testFacts } from './testing.mjs';
 
@@ -202,6 +203,28 @@ test('a wake the program asked for starts at once for the team\'s decider, at it
   wakeAsked(state, { facts, now: at(DAY, 14, 1) }, one, JSON.stringify({ reason: 'Later.' }));
   const [later] = run(state, at(DAY, 14, 1)).sessions.filter((s) => s.team === one);
   assert.match(later.prompt, /The last wake your team's program asked for \(desk\/wake\.json, at 10:30\) was dropped: the last wake started less than 60 minutes before\.\n\nThis is a wake/);
+});
+
+test('the king\'s call is a work turn now, with his words on top; it waits for a running session, is held while paused or in a back-off, and is dropped when it cannot be paid', () => {
+  const state = land(at(DAY, 10)), [first] = roster(one);
+  applyOrder(state, { id: 'o-1', kind: 'team.call', team: one, text: 'Look at the hedge.' }, { facts, now: at(DAY, 10) });
+  const busy = new Map([[first, { team: one, kind: 'work', part: 'day', talk: null }]]);
+  assert.deepEqual(run(state, at(DAY, 10, 1), { busy }).sessions, []);
+  state.teams[one].status = 'paused';
+  assert.deepEqual(run(state, at(DAY, 10, 2)).sessions, []);
+  state.teams[one].status = 'working'; state.backoff = { until: iso(at(DAY, 10, 30)), reason: 'limit' };
+  assert.deepEqual(run(state, at(DAY, 10, 3)).sessions, []);
+  const [spec] = run(state, at(DAY, 10, 30)).sessions;
+  assert.deepEqual([spec.agent, spec.kind, spec.part, spec.slot, spec.grant.capUsd], [first, 'work', 'call', 'call@o-1', 2.5]);
+  assert.match(spec.prompt, /^You are .+\n\nThe king called you to work now\. His words: Look at the hedge\.\n\n.+\n\nThis is a work turn: /s);
+  assert.match(spec.prompt, /To ask a teammate/);
+  assert.deepEqual(state.agents[first].where, { kind: 'at', ...workSpotOf(facts, state.teams[one], state.agents[first].role) });
+  // The roster's next, once the first has ended; then, with less left than a work turn costs, it is dropped and the team told.
+  const broke = [line(spec), { team: one, agent: 'x', slot: 'y', day: DAY, costUsd: 12.5, capUsd: 1 }], out = run(state, at(DAY, 10, 40), { entries: broke });
+  assert.deepEqual([out.sessions, out.log], [[], [`${one}: the king's call to work was dropped: $2.00 is left of today's $15.00, and it may cost $2.50`]]);
+  const [next] = run(state, at(DAY, 14)).sessions.filter((s) => s.team === one);
+  assert.match(next.prompt, /The king's call to work \(at 10:00\) was dropped: \$2\.00 is left/);
+  assert.equal(next.slot, `day@${DAY}/14:00`);
 });
 
 test('a postcard enters the state as its writer answered; a session that hit the limit starts the back-off', () => {

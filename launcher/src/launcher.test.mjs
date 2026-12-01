@@ -321,6 +321,33 @@ test('a team\'s program calls for a wake: its decider works at once, told the re
   await launcher.stop();
 });
 
+test('the king calls a team to work from the map: each of its roster works at once, his words on top; a restart keeps a call that waits', async (t) => {
+  const DAY = '2026-12-01', w = await makeWorld(t, { start: [DAY, 10, 0], rules: { [AMM]: [{ record: true }], [LEND]: [{ record: true }] } }), { config } = w, roster = agentsOf(F, AMM).map((a) => a.id);
+  const calls = async () => (await readLedger(pathsOf(config).ledger)).filter((e) => e.slot.startsWith('call@'));
+  let launcher = await createLauncher({ config, now: w.clock.now, log: w.log });
+  await order(w, { kind: 'team.pause', team: AMM });
+  await order(w, { kind: 'team.call', team: AMM, text: 'Look at the hedge.' });
+  let state = await step(w, launcher, w.at(DAY, 10, 1));
+  assert.deepEqual([await calls(), state.launcher.calls[AMM].text], [[], 'Look at the hedge.']); // held while paused
+  await launcher.stop();
+  // Started again and resumed, the call that waited is the team's next turn: each of its roster, in order.
+  launcher = await createLauncher({ config, now: w.clock.now, log: w.log });
+  await order(w, { kind: 'team.resume', team: AMM });
+  await step(w, launcher, w.at(DAY, 10, 2));
+  state = await step(w, launcher, w.at(DAY, 10, 3));
+  assert.deepEqual((await calls()).map((e) => [e.team, e.agent, e.kind, e.capUsd]), roster.map((id) => [AMM, id, 'work', 2.5]));
+  assert.equal(state.launcher.calls[AMM], undefined);
+  const said = await prompts(w, AMM);
+  assert.deepEqual(said.map((p) => p.name), roster);
+  for (const p of said) assert.match(p.prompt, /\n\nThe king called you to work now\. His words: Look at the hedge\.\n\n[\s\S]*This is a work turn/);
+  assert.ok(w.lines.some((l) => l.includes(`(team.call): ${AMM} called to work`)));
+  // A call without words says only that.
+  await order(w, { kind: 'team.call', team: LEND });
+  await step(w, launcher, w.at(DAY, 10, 4));
+  assert.match((await prompts(w, LEND))[0].prompt, /\n\nThe king called you to work now\.\n\n/);
+  await launcher.stop();
+});
+
 test('a session that hits the subscription\'s limit stops every session for the back-off; a failing session is never run again', async (t) => {
   const DAY = '2026-12-01';
   const w = await makeWorld(t, { rules: { [AMM]: [{ variant: 'rate-limit' }], [LEND]: [{ name: firstOf(LEND), variant: 'error' }, { name: deciderIn(LEND), variant: 'budget' }] }, config: { sessionsAtOnce: 1, backoffMinutes: 30 } });

@@ -46,9 +46,16 @@ test('a summons is in force for the teams it names (all of them when it names no
   assert.deepEqual(validateState(state, facts), []);
 });
 
+test('a call to work waits in the launcher\'s notebook for its team (call.mjs)', () => {
+  const state = land();
+  assert.equal(give(state, { kind: 'team.call', team, text: 'Now.' }), `${team} called to work`);
+  assert.deepEqual(state.launcher.calls[team], { slot: `call@o-${n}`, next: 0, text: 'Now.', at: new Date(T).toISOString() });
+  assert.deepEqual(validateState(state, facts), []);
+});
+
 test('an order the launcher does not know, or that names nothing known, changes nothing but the count', () => {
   const state = land(), before = JSON.stringify({ ...state, orders: null });
-  for (const order of [{ kind: 'funds.back', team }, { kind: 'team.pause', team: 'nobody' }, { kind: 'tavern.summon', teams: ['nobody'] }, { kind: 'tavern.say' }, { kind: 'petition.answer', petition: 'none', answer: 'grant' }, { kind: 'decree', team }, {}]) assert.equal(give(state, order), null);
+  for (const order of [{ kind: 'funds.back', team }, { kind: 'team.pause', team: 'nobody' }, { kind: 'team.call', team: 'nobody' }, { kind: 'tavern.summon', teams: ['nobody'] }, { kind: 'tavern.say' }, { kind: 'petition.answer', petition: 'none', answer: 'grant' }, { kind: 'decree', team }, {}]) assert.equal(give(state, order), null);
   assert.equal(JSON.stringify({ ...state, orders: null }), before);
-  assert.equal(state.orders.count, 7);
+  assert.equal(state.orders.count, 8);
 });
