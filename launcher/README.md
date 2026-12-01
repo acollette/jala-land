@@ -152,7 +152,10 @@ value, what the king put in, when it was valued), what `verdicts.jsonl` says of 
 benchmark and the verdict, and the same for the last day before that the judge wrote of), and its record: the days
 and weeks judged and how many beat the benchmark, the return against the benchmark's over the last seven judged days
 and since the first, compounded, and the deepest fall of the wallet's value from a high in `judge.json`'s series.
-Then the team's purse (below). A file, a team or a figure that is missing or cannot be read is written "–", never 0.
+Then the team's purse (below), and who the team works for: the king is also its investor, whose money it manages for a
+share of what it earns above the benchmark, who wants the truth before good news and judges reasoning, not luck
+(`investorLine` in `src/prompts.mjs`). A file, a team or a figure that is missing or cannot be read is written "–",
+never 0.
 A turn at a table and a postcard are not told them.
 
 ## The purse

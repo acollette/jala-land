@@ -64,6 +64,12 @@ function askLine(facts, config, spec) {
   return `To ask a teammate (${mates.join(', ')}), leave one question in ${ASK_FILE} as { "to": "<its id or role>", "text": "<${ASK_MAX} characters at most>" }: when you stop, the launcher wakes it to answer at once and resumes this session with the answer. ${config.askRounds} question${config.askRounds > 1 ? 's' : ''} a turn at most.`;
 }
 
+/** Who the team works for, told in every session that works on the book: the king is also its investor. */
+export function investorLine(facts) {
+  const king = facts.king.name, King = king.charAt(0).toUpperCase() + king.slice(1);
+  return `${King} is also your team's investor: you manage ${king}'s money, and your salary is a share of what you earn above the benchmark. ${King} wants the truth before good news: say early when something goes wrong, disagree when you think ${king} is wrong, never hide a loss. ${King} judges your reasoning, not your luck: a careful week that lost is worth more than a reckless one that won.`;
+}
+
 const decreesLine = (files) => (files.length ? `The king has decreed since your team last read him: ${files.join(', ')}. Read ${files.length > 1 ? 'them' : 'it'} before anything else.` : 'There is no new decree.');
 const leaveBehind = (journalDate) => `Before you stop: replace desk/handoff.md, add your lines to desk/journal/${journalDate}.md, and commit your work with git, with a message that says what changed.`;
 
@@ -161,7 +167,7 @@ export function promptFor(spec, { facts, config, state, now, judge = null, verdi
   const call = spec.call && `The king called you to work now.${spec.call.text ? ` His words: ${spec.call.text}` : ''}`;
   // A session the team bought with its coins (purse.mjs) says so.
   const bought = spec.bought && `Your team bought this session with its coins: ${itemOf(facts, spec.bought.item)?.name ?? spec.bought.item}.`;
-  const scores = SCORED.has(spec.kind) ? [scoreLines(facts, { judge, verdicts, teamId: spec.team, day: spec.day }), purseLine(team.purse)] : [];
+  const scores = SCORED.has(spec.kind) ? [scoreLines(facts, { judge, verdicts, teamId: spec.team, day: spec.day }), purseLine(team.purse), investorLine(facts)] : [];
   const shop = SHOPPING.has(spec.kind) ? shopLines(facts) : [];
   const body = KINDS[spec.kind]({ facts, config, spec, state, team, journal: wallClock(facts, now).date });
   return [head, call, bought, ...scores, decreesLine(spec.decrees.map((d) => d.file)), spec.notice, ...body, ...shop, grantLine(config, spec.grant, spec.left)].filter(Boolean).join('\n\n');

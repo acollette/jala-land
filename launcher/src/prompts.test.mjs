@@ -6,7 +6,7 @@ import { grant } from './allowance.mjs';
 import { landAtStart } from './land-start.mjs';
 import { openTalk, addLine } from './conversation.mjs';
 import { tableOf } from './schedule.mjs';
-import { promptFor, called, islandName, timeLine, grantLine, programLine } from './prompts.mjs';
+import { promptFor, called, islandName, timeLine, grantLine, programLine, investorLine } from './prompts.mjs';
 import { shopLines } from './purse.mjs';
 import { testFacts } from './testing.mjs';
 
@@ -144,4 +144,10 @@ test('a postcard: the island, one paragraph, no file', () => {
   assert.ok(p.includes(`You are visiting ${islandName(facts, island.id)}${island.sub ? ` (${island.sub})` : ''} on the weekend off your team earned.`));
   assert.match(p, /Answer with a postcard for the king and nothing else: one paragraph.*Change no file\./);
   assert.match(p, /the model haiku at effort low, as for every session of this kind/);
+});
+
+test('every session that works on the book is told that the king is also the team\'s investor; a table and a postcard are not', () => {
+  assert.match(investorLine(facts), /^The king is also your team's investor: you manage the king's money, .* never hide a loss\. The king judges your reasoning, not your luck/);
+  for (const spec of [specOf({}), specOf({ agent: closer.id, kind: 'close', part: null }), specOf({ kind: 'research', part: null, grant: grant({ config, kind: 'research', wish: {}, left: 0, bought: { effort: null } }) })]) assert.ok(said(spec).includes(investorLine(facts)), spec.kind);
+  assert.ok(!said(specOf({ kind: 'postcard', part: null, island: islandsOfKind(facts, 'visit')[0].id })).includes('investor'));
 });
