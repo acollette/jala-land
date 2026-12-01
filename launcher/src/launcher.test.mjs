@@ -446,6 +446,30 @@ test('while the launcher runs, a team\'s program runs with the team\'s own varia
   assert.throws(() => process.kill(last.pid, 0));
 });
 
+test('while the launcher runs, a process a team left running is stopped when a session ends, logged, and told to the team', async (t) => {
+  const DAY = '2026-12-01', w = await makeWorld(t, { start: [DAY, 9, 0], rules: { [AMM]: [{ when: 'work turn', record: true }] }, config: { tickSeconds: 3600, strays: { everySeconds: 3600 } } });
+  // The machine as ps and lsof would show it: the launcher, and a copy of the team's program left behind. Nothing real is signalled.
+  const STRAY = 'node --import tsx markets/bot/src/program/main.ts', uid = process.getuid(), signals = [];
+  const machine = [[process.pid, 1, process.pid, uid, '/', 'node src/main.mjs run'], [99001, 1, 99001, uid, w.repo(AMM), STRAY]];
+  const processes = {
+    run: async (command) => (command === '/bin/ps' ? machine.map((p) => `${p[0]} ${p[1]} ${p[2]} ${p[3]} ${p[5]}\n`).join('') : machine.map((p) => `p${p[0]}\nfcwd\nn${p[4]}\n`).join('')),
+    signal: (pid, name) => { signals.push([pid, name]); machine.splice(machine.findIndex((p) => p[0] === pid), 1); },
+    wait: async () => {},
+  };
+  const launcher = await createLauncher({ config: w.config, now: w.clock.now, log: w.log, processes });
+  await launcher.run(); // the 09:00 turn: the first agent of each team
+  await launcher.settled();
+  assert.deepEqual(signals, [[99001, 'SIGTERM']]);
+  assert.ok(w.lines.includes(`${AMM}: a process outside its sessions and its program was stopped: pid 99001, ${STRAY}`), w.lines.join('\n'));
+  // The team's next session is told, at the top of its prompt.
+  await step(w, launcher, w.at(DAY, 9, 1));
+  const [first, second] = await prompts(w, AMM);
+  assert.doesNotMatch(first.prompt, /was stopped/);
+  assert.ok(second.prompt.includes(`A process of yours outside your sessions and your program was stopped: \`${STRAY}\`. Run long-lived things only as your program.`));
+  assert.match(second.prompt, /Never leave a process running after your session: the launcher stops any process of yours that is neither a session nor the program\./);
+  await launcher.stop();
+});
+
 test('a dry run invents its sessions, says so in the state, counts them apart, and never writes into a real land', async (t) => {
   const DAY = '2026-12-01', w = await makeWorld(t, { start: [DAY, 9, 0] }), { config } = w;
   const dry = await createLauncher({ config, dry: true, now: w.clock.now, log: w.log });

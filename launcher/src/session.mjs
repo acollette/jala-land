@@ -6,7 +6,9 @@ import { spawn } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
 import { emptySummary, parseLine, take } from './stream.mjs';
 
-const KILL_GRACE_MS = 5000, STDERR_KEPT = 2000;
+// How long a process asked to end has before it is killed: a session's, a program's, a stray's.
+export const KILL_GRACE_MS = 5000;
+const STDERR_KEPT = 2000;
 
 /** The arguments of one session: a new one under `sessionId`, or with `resume` that session again, which keeps its id. */
 export function sessionArgs({ prompt, roleFile, model, effort, capUsd, settingsFile, sessionId, name, resume = false }) {
@@ -25,8 +27,9 @@ export function sessionEnv({ home, path, token, extra = {} }) {
 }
 
 /**
- * Start a session. Returns { done, stop }: `done` resolves (never rejects) with what happened: the stream's
- * `summary`, the `exitCode`, and `timedOut`, `stopped` or `spawnError` when it did not end by itself. `stop` ends it.
+ * Start a session. Returns { done, group, stop }: `done` resolves (never rejects) with what happened: the stream's
+ * `summary`, the `exitCode`, and `timedOut`, `stopped` or `spawnError` when it did not end by itself. `group` is its
+ * process group; `stop` ends it.
  * `onActivity` is told each time the stream shows the agent doing something new.
  */
 export function startSession({ command, args, cwd, env, limitMs, onActivity, logFile }) {
@@ -59,5 +62,5 @@ export function startSession({ command, args, cwd, env, limitMs, onActivity, log
     child.on('error', (error) => finish({ spawnError: error.message }));
     child.on('close', (exitCode) => { if (buffer) line(buffer); finish({ exitCode }); });
   });
-  return { done, stop() { stopped = true; end(); } };
+  return { done, group: child.pid, stop() { stopped = true; end(); } };
 }

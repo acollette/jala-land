@@ -9,8 +9,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { declares, programFiles, programSpawn, afterCrash } from './program.mjs';
 import { programSettings, writeSettings } from './settings.mjs';
-
-const KILL_GRACE_MS = 5000;
+import { KILL_GRACE_MS } from './session.mjs';
 
 /** A log of `file` that never holds much more than `maxBytes`: past it, the file becomes `<file>.1` and a new one begins. */
 export function boundedLog(file, maxBytes) {
@@ -27,8 +26,8 @@ export function boundedLog(file, maxBytes) {
 }
 
 /**
- * Start one program, in a process group of its own, its output to a bounded log. Returns { done, stop }: `done`
- * resolves (never rejects) with { code, signal, error } when it has ended; `stop` ends the whole group and waits.
+ * Start one program, in a process group of its own, its output to a bounded log. Returns { done, group, stop, end }:
+ * `done` resolves (never rejects) with { code, signal, error } when it has ended; `stop` ends the whole group and waits.
  */
 export function startProgram({ command, args, cwd, env, logFile, logBytes }) {
   const out = boundedLog(logFile, logBytes), note = (text) => out.write(`== ${new Date().toISOString()} ${text}\n`);
@@ -51,6 +50,8 @@ export function startProgram({ command, args, cwd, env, logFile, logBytes }) {
   });
   return {
     done,
+    /** Its process group: the program and all it started, as long as they stay in it. */
+    group: child.pid,
     async stop() { signal('SIGTERM'); const killer = setTimeout(() => signal('SIGKILL'), KILL_GRACE_MS); await done; clearTimeout(killer); },
     /** Ask it to end, without waiting: for a launcher that is dying. */
     end: () => signal('SIGTERM'),
@@ -68,7 +69,7 @@ export async function launchProgram(config, { repository, vars, settingsFile }) 
 /**
  * The supervisor of the land's teams ({ id, repository } each). `varsOf(teamId)` gives a team's own variables, as its
  * sessions get them; `settingsFileOf(teamId)` where its sandbox's settings go; `onChange(teamId, running)` is told
- * true, false, or null when the team declares no program. Returns { restart, stop }.
+ * true, false, or null when the team declares no program. Returns { restart, groups, stop }.
  */
 export function createSupervisor({ config, teams, varsOf, settingsFileOf, onChange, log }) {
   let stopping = false;
@@ -113,6 +114,8 @@ export function createSupervisor({ config, teams, varsOf, settingsFileOf, onChan
   return {
     /** (Re)start a team's program, from its repository as it is now. */
     restart: (teamId) => { const slot = slots.get(teamId); return serial(slot, async () => { await halt(slot); slot.failures = 0; await launch(slot); }); },
+    /** The process groups of the programs that run. */
+    groups: () => [...slots.values()].flatMap((slot) => slot.run?.group ?? []),
     /** Stop every program, and wait until each has ended. */
     async stop() {
       stopping = true;

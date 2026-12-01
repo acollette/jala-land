@@ -67,7 +67,7 @@ test('at a work turn, how to ask a teammate; in an exchange, the question, then 
 });
 
 test('at work, the team is told what becomes of its program, as the state says it runs', () => {
-  assert.equal(programLine(config, true), 'Your team\'s program, the `program` script of package.json, runs, in the same sandbox as you; what it writes is in logs/program/output.log. The launcher starts it again when this session ends, with your new code.');
+  assert.equal(programLine(config, true), 'Your team\'s program, the `program` script of package.json, runs, in the same sandbox as you; what it writes is in logs/program/output.log. The launcher starts it again when this session ends, with your new code. Never leave a process running after your session: the launcher stops any process of yours that is neither a session nor the program.');
   assert.match(programLine(config, false), /^Your team's program, the `program` script of package\.json, is down, /);
   assert.doesNotMatch(said(specOf({ kind: 'close' })), /program/);
 });

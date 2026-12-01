@@ -51,7 +51,8 @@ export async function makeWorld(t, { rules = {}, wishes = {}, config = {}, start
   await writeFile(path.join(landDir, 'facts.json'), JSON.stringify(facts));
   const made = makeConfig({
     home: root, path: `${path.dirname(process.execPath)}:/usr/bin:/bin`, claude: FAKE, landDir, privateDir, activityWriteMs: 10,
-    wall: { closed: [], open: [], selfTestPort: null }, ...config, program: { srt: FAKE_SRT, ...config.program },
+    // No sweep of the account's real processes unless a test asks for it, with stand-ins (sweep.mjs).
+    wall: { closed: [], open: [], selfTestPort: null }, strays: { everySeconds: null }, ...config, program: { srt: FAKE_SRT, ...config.program },
   });
   await mkdir(privateDir, { recursive: true });
   await writeFile(pathsOf(made).tokenFile, 'a-token-for-tests\n', { mode: 0o600 });

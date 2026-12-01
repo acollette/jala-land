@@ -207,6 +207,25 @@ markets/bot/src/main.ts"`); a repository without that script has no program. The
 - The state's `programs.running` of the team says it: true while it runs, false while it is down, null when the
   team declares no program. A work turn's prompt tells the agent the same, and where the log is.
 
+## Strays
+
+A team's long-lived code runs only as its program. Anything else of the agents' account that the launcher did not
+start is a stray, and `run` stops it (`src/strays.mjs` chooses, `src/sweep.mjs` lists and signals): every
+`strays.everySeconds`, and right after each session ends, before the team's program is started again.
+
+- The launcher lists the machine's processes (`ps -axww -o pid=,ppid=,pgid=,uid=,command=`) and the working folder
+  of each of the account's (`lsof -a -u <uid> -d cwd -Fn`), itself, outside any sandbox.
+- A stray is a process of the account whose working folder is a team's repository or lies in one, or whose command
+  names a path in one; and that is not the launcher, nor one of its ancestors, nor one it started (its descendants by
+  the chain of parents: the sessions, the programs and all they run), nor in the process group of a session or a
+  program that runs. The rule is positive: macOS's own processes of the account (distnoted, lsd, cfprefsd, trustd,
+  mdworker, mdbulkimport...) run from `/System` or `/usr` with `/` as their folder and are never chosen.
+- Each is sent SIGTERM, and SIGKILL if it is still there with the same command 5 seconds later. The launcher's log
+  says its pid, its command and its team; every agent of the team is told at the top of its next session ("A process
+  of yours outside your sessions and your program was stopped: ..."), and a work turn's prompt says that the launcher
+  stops any process left running.
+- `once` and a dry run sweep nothing: they start no program, and what runs of the teams is not theirs to stop.
+
 ## The allowance
 
 Every session that was started is one line of the ledger: when, the team, the agent, the kind, the turn it was, the
@@ -281,6 +300,7 @@ An order of another kind, or one that names nothing known, is skipped and logged
 | `settings.sandbox` | `enabled` and `allowUnsandboxedCommands` |
 | `settings.allowedDomains` | the hosts a session's commands may reach |
 | `program` | the teams' programs: the `script` of `package.json` that is a team's program, the `folder` of the repository its log and temporary files go to, `logBytes` (the log's bound), `retrySeconds` (`first` and `max`, the wait after a crash), and `srt` (null: the one installed with the launcher; the tests name a stand-in) |
+| `strays` | `everySeconds`, how often the account's strays are stopped, besides after each session (null: they never are) |
 | `doctor` | the one real session of the doctor: its `model`, `effort`, `capUsd`, `minutes`, the allowed `domain` it tries, the `loopbackPort` it tries |
 
 The team repositories are not in the configuration: each is the `repository` of its team in the land's facts.
@@ -350,6 +370,8 @@ None of the behaviours of that session or of that program is known until the doc
 - `src/signer.mjs`: what a session is given to reach the signer.
 - `src/program.mjs`: what a team's program is and how it is started, pure. `src/supervisor.mjs`: the programs'
   processes, their restarts and their logs.
+- `src/strays.mjs`: which processes of the account are strays, and what the team is told, pure. `src/sweep.mjs`:
+  listing and signalling them.
 - `src/config.mjs`, `src/lock.mjs`, `src/land-start.mjs`, `src/status.mjs`, `src/when.mjs`, `src/checks.mjs`,
   `src/doctor.mjs`.
 - `src/fake-claude.mjs`: the stand-in for `claude` that `--dry` and the tests run. `src/fake-srt.mjs`: the stand-in

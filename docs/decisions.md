@@ -120,6 +120,8 @@ A line marked (default) was chosen by Claude because the owner had not spoken; t
   (CLAUDE.md, rules 6 to 10).
 - 2026-12-01. The teams' programs run all the time between sessions, inside the same sandbox as the agents, started
   by the launcher from the team's own repository.
+- 2026-12-01. The launcher stops any process of the agents' account it did not start: a team's long-lived code runs
+  only as its program.
 
 ## Claude
 

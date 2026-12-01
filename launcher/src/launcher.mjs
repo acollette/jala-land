@@ -3,8 +3,8 @@
 // the sessions it returns (session.mjs), follows each while it runs (the agent's `activity` in the state), and when
 // one ends writes the ledger, reads the team's desk (and takes off it a question for a teammate and its answer, and
 // what the team buys, written to the purses' journal),
-// writes the state and restarts the team's program (supervisor.mjs). It meets the land only through land/index.mjs,
-// and a team only through its repository.
+// writes the state, stops what the session left running (sweep.mjs) and restarts the team's program (supervisor.mjs).
+// It meets the land only through land/index.mjs, and a team only through its repository.
 
 import { randomUUID } from 'node:crypto';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -20,6 +20,8 @@ import { buy, refunds } from './purse.mjs';
 import { sessionArgs, sessionEnv, startSession } from './session.mjs';
 import { signerEnvOf } from './signer.mjs';
 import { createSupervisor } from './supervisor.mjs';
+import { createSweeper } from './sweep.mjs';
+import { tellStrays } from './strays.mjs';
 import { emptySummary } from './stream.mjs';
 import { applyOrder } from './orders.mjs';
 import { tick as decide, sessionEnded } from './tick.mjs';
@@ -34,10 +36,11 @@ const iso = (ms) => new Date(ms).toISOString();
 
 /**
  * A launcher on a land. `config` is the configuration; `dry` runs invented sessions (config.claude is then the fake);
- * `now` is the clock (the land of a launcher runs on the real time); `log` takes one line at a time.
+ * `now` is the clock (the land of a launcher runs on the real time); `log` takes one line at a time; `processes`
+ * how the account's processes are listed and signalled ({ run, signal, wait } of sweep.mjs: the tests' stand-ins).
  * Returns { state, tick, once, run, settled, stop }.
  */
-export async function createLauncher({ config, dry = false, now = Date.now, log = console.log }) {
+export async function createLauncher({ config, dry = false, now = Date.now, log = console.log, processes = {} }) {
   const land = openLand(config.landDir), facts = land.loadFacts(), paths = pathsOf(config, { dry });
   await mkdir(paths.sessionsDir, { recursive: true });
   const settingsFile = await writeSettings(paths.settings, buildSettings(config));
@@ -46,7 +49,7 @@ export async function createLauncher({ config, dry = false, now = Date.now, log 
   // Orders given before this land existed are not for it.
   let offset = fresh ? (await land.readOrders(0)).offset : 0;
   const wishes = {}, busy = new Map(), running = new Map(), tasks = new Set(), decreesWritten = new Set(), notes = {};
-  let saving = Promise.resolve(), lastWrite = 0, soon = null, timer = null, ticking = false, stopping = false, supervisor = null;
+  let saving = Promise.resolve(), lastWrite = 0, soon = null, timer = null, strayTimer = null, ticking = false, stopping = false, supervisor = null, sweeper = null;
 
   const write = () => {
     saving = saving.then(async () => { state.updatedAt = iso(now()); lastWrite = Date.now(); await land.writeState(state, facts); }).catch((error) => log(`the state was not written: ${error.message}`));
@@ -127,8 +130,20 @@ export async function createLauncher({ config, dry = false, now = Date.now, log 
     log(`${spec.agent}: ${spec.kind} ${how}, ${entry.costUsd === null ? `cost unknown, counted as ${usd(countedUsd(entry))}` : usd(entry.costUsd)}`);
     if (state.backoff && Date.parse(state.backoff.until) > t) log(`every session is stopped until ${when(state.backoff.until)}: ${state.backoff.reason}`);
     await write();
-    // The session may have changed the team's code: its program runs it from now on.
-    if (!stopping) supervisor?.restart(spec.team);
+    if (stopping) return;
+    // What the session left running is stopped; then its program runs the code it may have changed.
+    await sweep();
+    supervisor?.restart(spec.team);
+  }
+
+  /** Stop the strays of the account (sweep.mjs): each is logged, and its team told at its next session. */
+  async function sweep() {
+    if (!sweeper || stopping) return;
+    const stopped = await sweeper.sweep().catch((error) => { log(`the account's processes were not swept: ${error.message}`); return []; });
+    if (!stopped.length) return;
+    for (const s of stopped) log(`${s.team}: a process outside its sessions and its program was stopped: pid ${s.pid}, ${s.command}`);
+    tellStrays(state, facts, stopped, iso(now()));
+    await write();
   }
 
   /** New lines of the purses' journal: kept in memory for the tick, and on the disk. */
@@ -187,7 +202,10 @@ export async function createLauncher({ config, dry = false, now = Date.now, log 
       await settled();
       return out;
     },
-    /** The loop: the teams' programs started (not in a dry run: they are real), a tick now, then one every `tickSeconds`. */
+    /**
+     * The loop: the teams' programs started and the strays swept every `strays.everySeconds` (not in a dry run: they
+     * are real), a tick now, then one every `tickSeconds`.
+     */
     run() {
       if (!dry) {
         supervisor = createSupervisor({
@@ -195,6 +213,11 @@ export async function createLauncher({ config, dry = false, now = Date.now, log 
           onChange: (teamId, running) => { const programs = state.teams[teamId].programs; if (programs.running !== running) { programs.running = running; write(); } },
         });
         for (const team of facts.teams) supervisor.restart(team.id);
+        if (config.strays.everySeconds !== null) {
+          const groups = () => [...[...running.values()].map((session) => session.group), ...supervisor.groups()];
+          sweeper = createSweeper({ uid: process.getuid(), self: process.pid, teams: facts.teams, groups, log, ...processes });
+          strayTimer = setInterval(sweep, config.strays.everySeconds * 1000);
+        }
       }
       const beat = () => tick().catch((error) => log(`tick failed: ${error.message}`));
       timer = setInterval(beat, config.tickSeconds * 1000);
@@ -204,9 +227,9 @@ export async function createLauncher({ config, dry = false, now = Date.now, log 
     async stop() {
       if (stopping) return;
       stopping = true;
-      clearInterval(timer); clearTimeout(soon);
+      clearInterval(timer); clearInterval(strayTimer); clearTimeout(soon);
       for (const session of running.values()) session.stop();
-      await Promise.all([settled(), supervisor?.stop()]);
+      await Promise.all([settled(), supervisor?.stop(), sweeper?.settled()]);
       for (const agent of Object.values(state.agents)) agent.activity = null;
       await write();
     },

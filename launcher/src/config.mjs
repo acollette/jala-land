@@ -37,6 +37,7 @@ export function configProblems(c) {
   const p = c.program;
   need(isObject(p) && typeof p.script === 'string' && p.script !== '' && typeof p.folder === 'string' && p.folder !== '' && !path.isAbsolute(p.folder) && !p.folder.split('/').includes('..'), 'program must have a script and a folder inside the repository');
   need(positive(p?.logBytes) && positive(p?.retrySeconds?.first) && positive(p?.retrySeconds?.max) && (p?.srt === null || typeof p?.srt === 'string'), 'program must have logBytes and retrySeconds.first and .max above 0, and srt a text or null');
+  need(isObject(c.strays) && (c.strays.everySeconds === null || positive(c.strays.everySeconds)), 'strays.everySeconds must be a number above 0, or null');
   need(isObject(c.doctor) && c.models?.includes(c.doctor.model) && positive(c.doctor.capUsd) && positive(c.doctor.minutes), 'doctor must have a model of models, capUsd and minutes');
   return bad;
 }

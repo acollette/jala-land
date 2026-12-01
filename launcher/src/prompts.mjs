@@ -43,11 +43,14 @@ export function grantLine(config, grant, left) {
 // Where the team's program writes, from its repository.
 const programLog = (config) => programFiles(config, '').log;
 
+// Anything else of the team that runs on is a stray (strays.mjs).
+const NO_STRAYS = 'Never leave a process running after your session: the launcher stops any process of yours that is neither a session nor the program.';
+
 /** The team's program at a work turn: what it is, whether it runs (`running`, as the state says), where it writes. */
 export function programLine(config, running) {
   const what = `the \`${config.program.script}\` script of package.json`, log = programLog(config);
-  if (running === null) return `Your team has no program: ${what}, once there is one, runs all the time, between sessions too, in the same sandbox as you; the launcher starts it again after each session, and what it writes goes to ${log}.`;
-  return `Your team's program, ${what}, ${running ? 'runs' : 'is down'}, in the same sandbox as you; what it writes is in ${log}. The launcher starts it again when this session ends, with your new code.`;
+  if (running === null) return `Your team has no program: ${what}, once there is one, runs all the time, between sessions too, in the same sandbox as you; the launcher starts it again after each session, and what it writes goes to ${log}. ${NO_STRAYS}`;
+  return `Your team's program, ${what}, ${running ? 'runs' : 'is down'}, in the same sandbox as you; what it writes is in ${log}. The launcher starts it again when this session ends, with your new code. ${NO_STRAYS}`;
 }
 
 /** At a work turn, how the team's program may wake the decider (wake.mjs), and within what bounds; null when it may not. */

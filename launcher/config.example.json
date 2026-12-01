@@ -97,6 +97,9 @@
     },
     "srt": null
   },
+  "strays": {
+    "everySeconds": 60
+  },
   "doctor": {
     "model": "haiku",
     "effort": "low",
